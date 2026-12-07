@@ -75,7 +75,6 @@ docker compose 會用同一份 `.env` 的 `DB_USER` / `DB_PASSWORD` / `DB_NAME` 
 - `NAS_*`：檔案管理、知識庫附件等 NAS 功能（開發機沒 NAS 就先不管）
 - `LINE_*` / `TELEGRAM_*`：Bot 整合
 - `GEMINI_API_KEY`、`NANOBANANA_*`、`HUGGINGFACE_API_TOKEN` 等：AI 圖片/語音功能
-- `ERPNEXT_*`：ERPNext 整合
 
 建議開發機把模組範圍縮小，啟動更快、雜訊更少：
 
