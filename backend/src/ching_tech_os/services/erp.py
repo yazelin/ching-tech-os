@@ -155,7 +155,7 @@ async def audit(
     """寫一筆稽核；conn 由呼叫端給，確保與寫入同一個交易
 
     `via` 是自由文字（資料表沒有 CHECK）：`mcp`（agent）、`rest`（前端／API）、
-    `import`（`scripts/erpnext_import.py` 的 ERPNext 匯入）。
+    `import`（2026-09 從 ERPNext 一次性匯入留下的紀錄；匯入腳本已隨 ERPNext 停用移除）。
 
     Returns:
         erp_audit.id，工具與 REST 都會把它回給呼叫者（規格第三節）
