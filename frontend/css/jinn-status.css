@@ -346,6 +346,30 @@
   font-size: 12px;
 }
 
+/* ── 小擎出錯紀錄 ───────────────────────────────────────── */
+
+.jn-problem {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.jn-problem:last-child {
+  border-bottom: none;
+}
+
+.jn-problem-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jn-problem-calls {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
 /* ── 警告摘要 ───────────────────────────────────────────── */
 
 .jn-digest {

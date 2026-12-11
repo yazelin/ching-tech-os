@@ -199,7 +199,11 @@ const JinnStatusApp = (function() {
         const tone = t.lastResult === 'failed' ? 'jn-dot-bad' : (t.lastResult === 'success' ? 'jn-dot-ok' : 'jn-dot-idle');
         row.appendChild(el('span', `jn-dot ${tone}`));
         row.appendChild(el('span', 'jn-row-main', t.label || t.name));
-        const result = t.lastResult === 'failed' ? '上次失敗' : (t.lastResult === 'success' ? '上次成功' : '還沒跑過');
+        let result;
+        if (t.lastResult === 'failed') result = '上次失敗';
+        else if (t.lastResult === 'success') result = '上次成功';
+        else if (t.lastRun) result = '上次結果不明';
+        else result = '還沒跑過';
         row.appendChild(el('span', 'jn-row-side', result));
         if (t.lastRun) row.appendChild(el('span', 'jn-row-side', `上次 ${fmtTime(t.lastRun)}`));
         if (t.nextRun) row.appendChild(el('span', 'jn-row-side', `下次 ${fmtTime(t.nextRun)}`));
@@ -305,16 +309,47 @@ const JinnStatusApp = (function() {
     return sec;
   }
 
-  function problemText(p) {
-    if (p === null || p === undefined) return '';
-    if (typeof p !== 'object') return String(p);
-    const parts = [p.title, p.message, p.summary, p.detail, p.error].filter(x => str(x));
-    if (parts.length) return parts.map(String).join('：');
-    try {
-      return JSON.stringify(p);
-    } catch {
-      return String(p);
+  const PROBLEM_KIND = { error: '整則失敗', tool_http: '查詢回錯誤碼', no_tool: '沒送查詢就說出錯' };
+
+  /** 壓成一行並限長 */
+  function clip(v, max) {
+    const t = str(v).replace(/\s+/g, ' ').trim();
+    return t.length > max ? `${t.slice(0, max)}…` : t;
+  }
+
+  /**
+   * 小擎出錯紀錄（/api/jinn/problems 的 problems 原樣：{at, user, kind, question, answer, calls}），
+   * 呈現方式比照 jinn-agent src/erp-format.mjs 的 problemsMd。認不得的格式退回原始 JSON。
+   */
+  function renderProblem(p) {
+    const li = el('li', 'jn-item jn-problem');
+    const known = p && typeof p === 'object'
+      && ['at', 'user', 'kind', 'question', 'answer', 'calls'].some(k => k in p);
+    if (!known) {
+      let text;
+      if (p === null || p === undefined) text = '';
+      else if (typeof p !== 'object') text = String(p);
+      else {
+        try { text = JSON.stringify(p); } catch { text = String(p); }
+      }
+      li.appendChild(el('span', 'jn-item-title', text));
+      return li;
     }
+    const card = el('div', 'jn-problem-body');
+    card.appendChild(meta([
+      p.at && fmtTime(p.at),
+      clip(p.user, 20),
+      badge(PROBLEM_KIND[p.kind] || clip(p.kind, 20), 'warning'),
+    ]));
+    if (str(p.question)) card.appendChild(el('div', 'jn-problem-q', `問：${clip(p.question, 80)}`));
+    if (str(p.answer)) card.appendChild(el('div', 'jn-problem-a', `答：${clip(p.answer, 200)}`));
+    const calls = arr(p.calls);
+    const callText = calls.length
+      ? calls.map(c => `${clip(c && c.path, 80)} → ${c && c.status != null ? c.status : '無回應'}`).join('；')
+      : '沒有送出查詢';
+    card.appendChild(el('div', 'jn-problem-calls', `查詢：${callText}`));
+    li.appendChild(card);
+    return li;
   }
 
   function renderXiaoqing(data) {
@@ -346,7 +381,7 @@ const JinnStatusApp = (function() {
       body.appendChild(empty('沒有回報的問題'));
     } else {
       const list = el('ul', 'jn-items');
-      problems.forEach(p => list.appendChild(el('li', 'jn-item jn-problem', problemText(p))));
+      problems.forEach(p => list.appendChild(renderProblem(p)));
       body.appendChild(list);
     }
 
