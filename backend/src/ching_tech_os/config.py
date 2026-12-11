@@ -379,10 +379,18 @@ class Settings:
         s.strip()
         for s in _get_env(
             "BOT_TRIGGER_NAMES",
-            "ChingTech 擎添工業,ChingTech,擎添,ctos",
+            "ChingTech 擎添工業,ChingTech,擎添,ctos,Jinn,小擎,jinn",
         ).split(",")
         if s.strip()
     ]
+
+    # ===================
+    # ct-erp（.6）串接：LINE／Telegram 的 ERP 問題轉問 ct-erp 的小擎
+    # ===================
+    # ct-erp 後端網址（綁定、轉問都打這裡）
+    ct_erp_url: str = _get_env("CT_ERP_URL", "http://192.168.11.6:8000")
+    # 轉問小擎一次最多等多久（秒），逾時回「ct-erp 的小擎現在沒回應」，不重試
+    ct_erp_ask_timeout_sec: int = _get_env_int("CT_ERP_ASK_TIMEOUT_SEC", 300)
 
     # ===================
     # Bot 多模式平台設定
