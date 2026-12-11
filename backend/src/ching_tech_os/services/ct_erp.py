@@ -41,6 +41,8 @@ NOT_LINKED_MESSAGE = (
 RELINK_MESSAGE = "ct-erp 的綁定失效了，請到 CTOS 系統設定重新綁定。"
 NO_RESPONSE_MESSAGE = "ct-erp 的小擎現在沒回應"
 GROUP_DENIED_MESSAGE = "ERP 的資料只在私訊回答，請私訊我。"
+# token 解不開多半是伺服器的 BOT_SECRET_KEY 換了，使用者重綁也只是暫時解；要管理員處理
+UNREADABLE_LINK_MESSAGE = "ct-erp 綁定讀不出來，請通知管理員。"
 EMPTY_QUESTION_MESSAGE = "要問 ct-erp 的問題是空的，請把問題寫清楚再問一次。"
 # 開頭標明來源，讓模型照轉不改數字
 RESULT_PREFIX = "以下是 ct-erp 小擎查到的結果（數字、日期、單號照原樣轉給使用者，不要改、不要補）："
@@ -162,9 +164,21 @@ async def _upsert_link(
         )
 
 
-async def _delete_link(user_id: int) -> bool:
+async def _delete_link(user_id: int, token_encrypted: str | None = None) -> bool:
+    """刪綁定。給了 token_encrypted 就只刪「還是這一份 token」的那列——
+
+    問 ct-erp 可能要好幾分鐘，期間使用者可能已經重綁；舊提問回 401 或發現過期時，
+    不能把剛重綁的新綁定一起刪掉。
+    """
     async with get_connection() as conn:
-        status = await conn.execute("DELETE FROM ct_erp_links WHERE user_id = $1", user_id)
+        if token_encrypted is None:
+            status = await conn.execute("DELETE FROM ct_erp_links WHERE user_id = $1", user_id)
+        else:
+            status = await conn.execute(
+                "DELETE FROM ct_erp_links WHERE user_id = $1 AND token_encrypted = $2",
+                user_id,
+                token_encrypted,
+            )
     return status.split()[-1] != "0"
 
 
@@ -270,7 +284,9 @@ async def link_account(user_id: int, username: str, password: str) -> dict:
     if resp.status_code == 401:
         logger.info("綁定 ct-erp 帳密錯誤（user_id=%s, erp_username=%s）", user_id, username)
         raise CtErpCredentialError()
-    if resp.status_code == 404:
+    if resp.status_code in (404, 405):
+        # 舊版 ct-erp 沒有這支：/api 下的路徑回 404；它在 / 掛了 StaticFiles，
+        # 沒有對應路由的 POST 也可能回 405
         raise CtErpOutdatedError()
     if resp.status_code != 200:
         logger.warning("綁定 ct-erp 回應 HTTP %s（user_id=%s）", resp.status_code, user_id)
@@ -435,20 +451,21 @@ async def ask(user_id: int, question: str) -> str:
     if not row:
         return NOT_LINKED_MESSAGE
 
+    token_encrypted = row["token_encrypted"]
     expires_at = _aware(row.get("expires_at"))
     if expires_at and expires_at <= datetime.now(timezone.utc):
-        await _delete_link(user_id)
+        await _delete_link(user_id, token_encrypted)
         logger.info("ct-erp 綁定已過期，已刪除（user_id=%s）", user_id)
         return RELINK_MESSAGE
 
     try:
-        token = decrypt_credential(row["token_encrypted"])
+        token = decrypt_credential(token_encrypted)
     except ValueError:
         token = ""
     if not token:
-        await _delete_link(user_id)
-        logger.warning("ct-erp token 解不開，已刪除綁定（user_id=%s）", user_id)
-        return RELINK_MESSAGE
+        # 不刪綁定：多半是 BOT_SECRET_KEY 換了，刪掉只會讓所有人都要重綁、也蓋掉問題
+        logger.error("ct-erp token 解不開，請檢查 BOT_SECRET_KEY（user_id=%s）", user_id)
+        return UNREADABLE_LINK_MESSAGE
 
     question = question[:MAX_QUESTION_CHARS]
     try:
@@ -457,7 +474,7 @@ async def ask(user_id: int, question: str) -> str:
             timeout=float(settings.ct_erp_ask_timeout_sec),
         )
     except _Unauthorized:
-        await _delete_link(user_id)
+        await _delete_link(user_id, token_encrypted)
         logger.info("ct-erp 回 401，已刪除失效的綁定（user_id=%s）", user_id)
         return RELINK_MESSAGE
     except asyncio.TimeoutError:

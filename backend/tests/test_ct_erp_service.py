@@ -51,8 +51,14 @@ class FakeStore:
             "last_used_at": None,
         }
 
-    async def delete(self, user_id):
-        return self.rows.pop(user_id, None) is not None
+    async def delete(self, user_id, token_encrypted=None):
+        row = self.rows.get(user_id)
+        if row is None:
+            return False
+        if token_encrypted is not None and row["token_encrypted"] != token_encrypted:
+            return False
+        del self.rows[user_id]
+        return True
 
     async def save_chat(self, user_id, chat_id):
         row = self.rows[user_id]
@@ -180,8 +186,10 @@ async def test_link_wrong_password_raises_400_without_password(store, erp, caplo
 
 
 @pytest.mark.asyncio
-async def test_link_old_ct_erp_404_raises_502(store, erp):
-    erp.handler = lambda request: httpx.Response(404, json={"detail": "Not Found"})
+@pytest.mark.parametrize("status", [404, 405])
+async def test_link_old_ct_erp_404_or_405_raises_502(store, erp, status):
+    """舊版 ct-erp：/api 下沒有這支回 404；它在 / 掛 StaticFiles，POST 也可能回 405"""
+    erp.handler = lambda request: httpx.Response(status, json={"detail": "Not Found"})
     with pytest.raises(ct_erp.CtErpOutdatedError) as exc:
         await ct_erp.link_account(7, "kuai", PASSWORD)
     assert exc.value.status_code == 502
@@ -432,12 +440,49 @@ async def test_ask_expired_link_asks_to_relink_without_calling(store, erp):
 
 
 @pytest.mark.asyncio
-async def test_ask_undecryptable_token_asks_to_relink(store, erp):
+async def test_ask_undecryptable_token_keeps_link_and_tells_admin(store, erp, caplog):
+    """解不開多半是 BOT_SECRET_KEY 換了：不刪綁定、請使用者通知管理員、記錯誤 log"""
     _linked(store)
     store.rows[7]["token_encrypted"] = "garbage"
     erp.handler = lambda request: pytest.fail("解不開就不打 ct-erp")
+    with caplog.at_level(logging.ERROR, logger=ct_erp.logger.name):
+        result = await ct_erp.ask(7, "問題")
+    assert result == ct_erp.UNREADABLE_LINK_MESSAGE == "ct-erp 綁定讀不出來，請通知管理員。"
+    assert 7 in store.rows
+    assert any(r.levelno == logging.ERROR and "解不開" in r.getMessage() for r in caplog.records)
+
+
+@pytest.mark.asyncio
+async def test_ask_401_does_not_delete_a_link_rebound_meanwhile(store, erp):
+    """問到一半使用者重綁了：舊提問的 401 只刪舊 token 那一列，不刪新綁定"""
+    _linked(store)
+    new_encrypted = encrypt_credential("ctos_tok_NEW")
+
+    def handler(request):
+        # ct-erp 處理期間，使用者在網頁重綁成新 token
+        store.rows[7]["token_encrypted"] = new_encrypted
+        return httpx.Response(401, json={"detail": "token 已失效"})
+
+    erp.handler = handler
     assert await ct_erp.ask(7, "問題") == ct_erp.RELINK_MESSAGE
-    assert 7 not in store.rows
+    assert store.rows[7]["token_encrypted"] == new_encrypted
+
+
+@pytest.mark.asyncio
+async def test_expired_delete_is_conditional_on_token(store, erp, monkeypatch):
+    """過期刪除也帶著這次讀到的 token_encrypted"""
+    _linked(store, expires_at=datetime.now(timezone.utc) - timedelta(days=1))
+    seen = []
+    original = store.delete
+
+    async def spy(user_id, token_encrypted=None):
+        seen.append(token_encrypted)
+        return await original(user_id, token_encrypted)
+
+    monkeypatch.setattr(ct_erp, "_delete_link", spy)
+    expected = store.rows[7]["token_encrypted"]
+    assert await ct_erp.ask(7, "問題") == ct_erp.RELINK_MESSAGE
+    assert seen == [expected]
 
 
 @pytest.mark.asyncio
@@ -603,8 +648,14 @@ async def test_store_functions_use_parameterised_sql(fake_db):
 
     conn = fake_db["conn"] = _FakeConn(status="DELETE 1")
     assert await ct_erp._delete_link(7) is True
+    sql, args = conn.calls[0]
+    assert "token_encrypted" not in sql and args == (7,)
     conn = fake_db["conn"] = _FakeConn(status="DELETE 0")
     assert await ct_erp._delete_link(7) is False
+    conn = fake_db["conn"] = _FakeConn(status="DELETE 0")
+    assert await ct_erp._delete_link(7, "enc-old") is False
+    sql, args = conn.calls[0]
+    assert "AND token_encrypted = $2" in sql and args == (7, "enc-old")
 
     conn = fake_db["conn"] = _FakeConn(status="UPDATE 1")
     await ct_erp._save_chat(7, 41)
