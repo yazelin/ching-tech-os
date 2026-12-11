@@ -36,6 +36,8 @@ _IDENTITY_ENV = (
 def _clean_env(monkeypatch):
     for key in _IDENTITY_ENV:
         monkeypatch.delenv(key, raising=False)
+    # 預設是允許的連線（bot 一對一私訊／網頁聊天）；不允許的情境各測試自己拿掉
+    monkeypatch.setenv("CTOS_CT_ERP_ALLOWED", "1")
     monkeypatch.setattr(ct_erp_tools, "ensure_db_connection", AsyncMock())
 
 
@@ -207,3 +209,54 @@ async def test_retired_skills_not_loaded_from_any_root(tmp_path):
     skill = await sm.get_skill("ct-erp")
     assert skill.allowed_tools == ["mcp__ching-tech-os__ask_ct_erp"]
     assert "ask_ct_erp" in skill.prompt
+
+
+
+# ============================================================
+# 允許旗標：只有 bot 一對一私訊、網頁聊天注入
+# ============================================================
+
+
+@pytest.mark.asyncio
+async def test_scheduled_task_without_flag_is_refused(monkeypatch, ask):
+    """排程任務會用建立者的 CTOS_USER_ID 跑，但沒有允許旗標：不能拿他的 ct-erp 權限查"""
+    monkeypatch.delenv("CTOS_CT_ERP_ALLOWED")
+    monkeypatch.setenv("CTOS_USER_ID", "7")
+    result = await ct_erp_tools.ask_ct_erp("這個月採購單有幾張")
+    assert result == ct_erp_tools.NOT_ALLOWED_MESSAGE
+    ask.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_line_room_without_flag_gets_private_only_message(monkeypatch, ask):
+    """LINE 多人聊天室沒有 group_id，但 bot 對話沒有旗標＝不是一對一：回請私訊"""
+    monkeypatch.delenv("CTOS_CT_ERP_ALLOWED")
+    monkeypatch.setenv("CTOS_USER_ID", "7")
+    monkeypatch.setenv("CTOS_BOT_PLATFORM", "line")
+    monkeypatch.setenv("CTOS_BOT_USER_ID", "U123")
+    assert await ct_erp_tools.ask_ct_erp("問題") == ct_erp.GROUP_DENIED_MESSAGE
+    ask.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("value", ["0", "true", ""])
+async def test_flag_must_be_exactly_one(monkeypatch, ask, value):
+    monkeypatch.setenv("CTOS_CT_ERP_ALLOWED", value)
+    monkeypatch.setenv("CTOS_USER_ID", "7")
+    assert await ct_erp_tools.ask_ct_erp("問題") == ct_erp_tools.NOT_ALLOWED_MESSAGE
+    ask.assert_not_awaited()
+
+
+def test_build_bot_mcp_env_sets_flag_only_for_private_chat():
+    from ching_tech_os.services.mcp import server as mcp_server
+
+    private = mcp_server.build_bot_mcp_env(line_user_id="U1", platform="line", private_chat=True)
+    assert private["CTOS_CT_ERP_ALLOWED"] == "1"
+    # 群組就算呼叫端誤傳 private_chat=True 也不注入
+    group = mcp_server.build_bot_mcp_env(
+        line_group_id="g-1", line_user_id="U1", platform="line", private_chat=True
+    )
+    assert "CTOS_CT_ERP_ALLOWED" not in group
+    # 預設不注入（room、受限模式等沒講明的呼叫端）
+    assert "CTOS_CT_ERP_ALLOWED" not in mcp_server.build_bot_mcp_env(line_user_id="U1", platform="line")
+    assert mcp_server.ct_erp_allowed_env() == {"CTOS_CT_ERP_ALLOWED": "1"}

@@ -443,3 +443,26 @@ async def test_load_dynamic_tasks_partial_failure(monkeypatch: pytest.MonkeyPatc
 
     loaded = await task_scheduler.load_dynamic_tasks()
     assert loaded == 2  # 2 成功，1 失敗
+
+
+@pytest.mark.asyncio
+async def test_execute_agent_task_never_allows_ask_ct_erp(monkeypatch: pytest.MonkeyPatch) -> None:
+    """排程任務用建立者的 CTOS_USER_ID 跑，但不注入 CTOS_CT_ERP_ALLOWED：
+    ask_ct_erp 只給本人在私訊／網頁聊天裡用（規格 2026-12-11-jinn-ct-erp-link-design）"""
+    from ching_tech_os.services import task_scheduler
+
+    mock_agent = {"model": "sonnet", "tools": ["mcp__ching-tech-os__ask_ct_erp"], "system_prompt": None}
+    call_claude = AsyncMock(return_value=SimpleNamespace(success=True, message="ok", error=None))
+    monkeypatch.setattr(
+        "ching_tech_os.services.ai_manager.get_agent_by_name", AsyncMock(return_value=mock_agent)
+    )
+    monkeypatch.setattr("ching_tech_os.services.ai_manager.create_log", AsyncMock())
+    monkeypatch.setattr("ching_tech_os.services.claude_agent.call_claude", call_claude)
+
+    await task_scheduler._execute_agent_task(
+        "每日採購", {"agent_name": "a", "prompt": "查採購", "ctos_user_id": 7}
+    )
+
+    kwargs = call_claude.await_args.kwargs
+    assert kwargs["ctos_user_id"] == 7
+    assert "CTOS_CT_ERP_ALLOWED" not in (kwargs.get("extra_mcp_env") or {})

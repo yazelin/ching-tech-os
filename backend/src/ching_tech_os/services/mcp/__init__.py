@@ -11,6 +11,8 @@ import sys
 from .server import (  # noqa: F401
     mcp,
     build_bot_mcp_env,
+    ct_erp_allowed_env,
+    is_ct_erp_allowed,
     get_mcp_tools,
     get_mcp_tool_names,
     execute_tool,
@@ -175,6 +177,8 @@ except Exception as e:
 __all__ = [
     "mcp",
     "build_bot_mcp_env",
+    "ct_erp_allowed_env",
+    "is_ct_erp_allowed",
     "get_mcp_tools",
     "get_mcp_tool_names",
     "execute_tool",

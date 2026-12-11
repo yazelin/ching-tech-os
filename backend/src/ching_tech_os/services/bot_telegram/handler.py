@@ -152,12 +152,23 @@ async def _save_message(
     return row["id"]
 
 
+# bot 的名字：群組裡打「@Jinn」「@小擎」也算叫它（和 LINE 的 BOT_TRIGGER_NAMES 同一個
+# 「@名字」規則，大小寫不分）。Telegram 的 @ 只會補完 bot 帳號，這兩個是純文字比對。
+JINN_GROUP_TRIGGER_NAMES = ("Jinn", "小擎")
+
+
+def _mentions_jinn_by_name(text: str | None) -> bool:
+    content = (text or "").lower()
+    return any(f"@{name.lower()}" in content for name in JINN_GROUP_TRIGGER_NAMES)
+
+
 def _should_respond_in_group(message, bot_username: str | None) -> bool:
     """判斷群組訊息是否應該觸發 AI 回覆
 
     條件：
     1. 訊息中 @Bot（mention）
     2. 回覆 Bot 的訊息
+    3. 訊息裡有「@Jinn」或「@小擎」
     """
     # 檢查是否回覆 Bot 的訊息
     if message.reply_to_message and message.reply_to_message.from_user:
@@ -172,6 +183,9 @@ def _should_respond_in_group(message, bot_username: str | None) -> bool:
                 mention_text = message.text[entity.offset : entity.offset + entity.length]
                 if mention_text.lower() == f"@{bot_username.lower()}":
                     return True
+
+    if _mentions_jinn_by_name(getattr(message, "text", None)):
+        return True
 
     return False
 
@@ -1024,6 +1038,7 @@ async def _handle_text_with_ai(
         line_user_id=platform_user_id,
         agent_id=agent.get("id"),
         platform="telegram",
+        private_chat=not is_group,
     )
     response = await call_ai(
         prompt=text,

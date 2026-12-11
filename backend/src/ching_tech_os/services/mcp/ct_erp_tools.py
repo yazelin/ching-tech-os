@@ -9,14 +9,27 @@
   模型參數，這裡不退——不然未綁定的人叫模型帶 `ctos_user_id=1`，就能用 1 號
   使用者綁的 ct-erp 權限查帳（規格「A 綁的 ct-erp 權限被 B 用到」）。
 - 群組一律不答：群組裡的人看得到回答，那是提問者一個人的權限。
+- 只有伺服器注入 `CTOS_CT_ERP_ALLOWED=1` 的連線能用：bot 一對一私訊、網頁聊天。
+  LINE 多人聊天室（room，沒有 group_id）、排程任務（會用建立者的 CTOS_USER_ID 跑，
+  結果推到別處）都沒有這個旗標，一律拒絕。
 """
 
 import os
 
 from .. import ct_erp
-from .server import ensure_db_connection, logger, mcp, require_bound_user, resolve_bot_identity
+from .server import (
+    ensure_db_connection,
+    is_ct_erp_allowed,
+    logger,
+    mcp,
+    require_bound_user,
+    resolve_bot_identity,
+    resolve_bot_platform,
+)
 
 TOOL_NAME = "ask_ct_erp"
+
+NOT_ALLOWED_MESSAGE = "ask_ct_erp 只在私訊小擎或 CTOS 網頁聊天裡能用（排程任務不能用）。"
 
 
 def _injected_ctos_user_id() -> int | None:
@@ -44,6 +57,11 @@ async def ask_ct_erp(question: str, ctos_user_id: int | None = None) -> str:
     group_id, _platform_user_id = resolve_bot_identity(None, None)
     if group_id:
         return ct_erp.GROUP_DENIED_MESSAGE
+    if not is_ct_erp_allowed():
+        # bot 對話卻沒有旗標＝多人聊天室（LINE room）；其他（排程等）給通用說明
+        if resolve_bot_platform():
+            return ct_erp.GROUP_DENIED_MESSAGE
+        return NOT_ALLOWED_MESSAGE
 
     uid = _injected_ctos_user_id()
     denied = require_bound_user(TOOL_NAME, uid)

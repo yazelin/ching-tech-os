@@ -404,8 +404,8 @@ async def test_ai_chat_event_injects_session_identity(monkeypatch: pytest.Monkey
 
     kwargs = call_ai_mock.await_args.kwargs
     assert kwargs["ctos_user_id"] == 7
-    # bot 專屬的平台／群組身分不屬於網頁聊天，不得一起帶
-    assert "extra_mcp_env" not in kwargs or kwargs["extra_mcp_env"] is None
+    # bot 專屬的平台／群組身分不屬於網頁聊天，不得一起帶；只帶允許 ask_ct_erp 的旗標
+    assert kwargs["extra_mcp_env"] == {"CTOS_CT_ERP_ALLOWED": "1"}
 
 
 @pytest.mark.asyncio

@@ -48,9 +48,17 @@ class _AudioMessage:
 
 
 class _Source:
-    def __init__(self, user_id: str | None = None, group_id: str | None = None) -> None:
+    def __init__(
+        self,
+        user_id: str | None = None,
+        group_id: str | None = None,
+        room_id: str | None = None,
+    ) -> None:
         self.user_id = user_id
         self.group_id = group_id
+        if room_id:
+            self.type = "room"
+            self.room_id = room_id
 
 
 class _Event:
@@ -305,6 +313,19 @@ async def test_process_message_event_paths(monkeypatch: pytest.MonkeyPatch) -> N
     save_message.assert_awaited_once()
     handle_text_message.assert_awaited_once()
     assert handle_text_message.await_args.kwargs["line_group_id"] == get_or_create_group.return_value
+    assert handle_text_message.await_args.kwargs["is_room"] is False
+
+    # 多人聊天室（room）：沒有 group_id，照個人流程走，但標成 room（ask_ct_erp 不開）
+    handle_text_message.reset_mock()
+    await linebot_router.process_message_event(
+        _Event(
+            message=_TextMessage("m-room", "hi"),
+            source=_Source(user_id="U1", room_id="R1"),
+        )
+    )
+    handle_text_message.assert_awaited_once()
+    assert handle_text_message.await_args.kwargs["line_group_id"] is None
+    assert handle_text_message.await_args.kwargs["is_room"] is True
 
     # 媒體訊息：交由 process_media_message
     process_media_message.reset_mock()

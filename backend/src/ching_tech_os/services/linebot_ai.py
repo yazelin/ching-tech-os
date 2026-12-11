@@ -703,6 +703,7 @@ async def process_message_with_ai(
     bot_user_id: str | None = None,
     skip_send: bool = False,
     force_trigger: bool = False,
+    is_room: bool = False,
 ) -> str | None:
     """
     使用 AI 處理訊息
@@ -994,6 +995,8 @@ async def process_message_with_ai(
             line_user_id=line_user_id,
             agent_id=(agent or {}).get("id"),
             platform="line",
+            # LINE 多人聊天室（room）沒有 group_id，但回答大家都看得到，不算私訊
+            private_chat=not is_group and not is_room,
         )
 
         # 8.3：Line/Telegram 走 provider-neutral call_ai；routing context 用
@@ -1833,6 +1836,7 @@ async def handle_text_message(
     quoted_message_id: str | None = None,
     skip_send: bool = False,
     force_trigger: bool = False,
+    is_room: bool = False,
 ) -> str | None:
     """
     處理文字訊息的 Webhook 入口
@@ -1907,4 +1911,5 @@ async def handle_text_message(
         bot_user_id=bot_user_id,
         skip_send=skip_send,
         force_trigger=force_trigger,
+        is_room=is_room,
     )
