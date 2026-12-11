@@ -128,7 +128,6 @@ async def test_download_success(tmp_path):
     resp = MockStreamResponse(content_type="application/pdf", content=b"%PDF-1.4 test content")
     patches = _setup_patches(tmp_path, resp)
 
-    ctx_managers = [p.__enter__() if hasattr(p, '__enter__') else p for p in patches]
     # 使用 contextmanager stack
     import contextlib
     async with contextlib.AsyncExitStack() as stack:
