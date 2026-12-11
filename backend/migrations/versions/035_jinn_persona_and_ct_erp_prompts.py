@@ -14,6 +14,8 @@
    `str.replace()`，找不到就記 log 跳過，不讓整支 migration 失敗。
 3. 改之前把原文存進備份表 `ai_prompts_backup_035`；downgrade 從備份表整份還原，
    不靠反向替換（正式庫的提示詞有後台手改過的段落，反向替換還原不了全部）。
+4. 舊的格式規則「只能使用純文字、emoji、全形標點符號」改成不含 emoji，個人版的
+   「語氣親切專業」改成「語氣平穩直接」，和人設一致；整行吻合才換。
 
 Revision ID: 035
 """
@@ -230,6 +232,17 @@ SECTIONS: dict[str, tuple[str, str]] = {
     ),
 }
 
+# 人設的格式與語氣：舊提示詞允許 emoji、要「親切專業」，和人設的「不用 emoji」
+# 「平穩直接」打架。整行比對（含前後換行），原文那一行被改過就不動。
+SECTIONS["format_no_emoji"] = (
+    "\n- 只能使用純文字、emoji、全形標點符號\n",
+    "\n- 只能使用純文字、全形標點符號\n",
+)
+SECTIONS["personal_tone"] = (
+    "\n- 語氣親切專業\n",
+    "\n- 語氣平穩直接\n",
+)
+
 # 找不到只記 info 的段落（不是每個環境都有）
 OPTIONAL_SECTIONS: frozenset[str] = frozenset({
     "personal_guide_erpnext",
@@ -244,8 +257,10 @@ PROMPT_SECTIONS: dict[str, list[str]] = {
         "personal_flow_erp",
         "personal_guide_erpnext",
         "personal_guide_erpnext_vs_asana",
+        "personal_tone",
+        "format_no_emoji",
     ],
-    GROUP: ["group_erp"],
+    GROUP: ["group_erp", "format_no_emoji"],
 }
 
 

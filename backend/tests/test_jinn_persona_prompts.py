@@ -65,7 +65,9 @@ def fake_personal(m) -> str:
         + s["personal_flow_project"][0]
         + "\n2. 查詢知識庫時，用 search_knowledge（假段落）\n"
         + s["personal_flow_erp"][0]
-        + "\n\n格式規則（假段落）：\n- 只能使用純文字\n【語音回覆】\n- text_to_speech（假段落）\n"
+        + "\n\n回應原則（假段落）：\n- 使用繁體中文\n- 語氣親切專業\n"
+        "\n格式規則（假段落）：\n- 只能使用純文字、emoji、全形標點符號\n- 列表用「・」\n"
+        "【語音回覆】\n- text_to_speech（假段落）\n"
     )
 
 
@@ -74,6 +76,7 @@ def fake_group(m) -> str:
         "你是擎添工業的 AI 助理，在 Line 或 Telegram 群組中協助回答問題。\n\n"
         + m.SECTIONS["group_erp"][0]
         + "\n\n【NAS 檔案】\n- search_nas_files（假段落）\n\n回應原則：\n- 回覆簡潔\n"
+        "\n格式規則：\n- 只能使用純文字、emoji、全形標點符號\n- 分隔用空行\n"
     )
 
 
@@ -477,3 +480,63 @@ def test_trigger_matches_jinn_mentions(monkeypatch):
     assert should_trigger_ai("@Jinn 幫我查", is_group=True)
     assert should_trigger_ai("@jinn 幫我查", is_group=True)
     assert not should_trigger_ai("小擎今天好像很忙", is_group=True)
+
+
+
+# ============================================================
+# 人設與舊格式規則的矛盾（emoji、語氣）
+# ============================================================
+
+OLD_EMOJI_LINE = "- 只能使用純文字、emoji、全形標點符號"
+NEW_FORMAT_LINE = "- 只能使用純文字、全形標點符號"
+
+
+@pytest.mark.parametrize("prompt_name", CODE_PROMPTS)
+def test_code_prompt_format_rule_has_no_emoji(prompt_name):
+    prompt = getattr(linebot_agents, prompt_name)
+    assert OLD_EMOJI_LINE not in prompt
+    assert NEW_FORMAT_LINE in prompt
+    assert "語氣親切專業" not in prompt
+
+
+def test_code_personal_prompt_tone_is_calm_and_direct():
+    assert "\n- 語氣平穩直接\n" in linebot_agents.LINEBOT_PERSONAL_PROMPT
+
+
+@pytest.mark.asyncio
+async def test_seed_prompt_tone_is_calm_and_direct(monkeypatch):
+    from unittest.mock import AsyncMock
+
+    monkeypatch.setattr(linebot_agents, "generate_tools_prompt", AsyncMock(return_value="工具"))
+    for is_group in (False, True):
+        prompt = await linebot_agents._build_seed_prompt(is_group=is_group)
+        assert "語氣平穩直接" in prompt
+        assert "親切專業" not in prompt
+        assert "emoji、" not in prompt
+
+
+def test_rewrite_fixes_emoji_and_tone_lines():
+    m = load_migration()
+    personal = m.rewrite_prompt(m.PERSONAL, fake_personal(m))
+    group = m.rewrite_prompt(m.GROUP, fake_group(m))
+    for result in (personal, group):
+        assert OLD_EMOJI_LINE not in result
+        assert "\n" + NEW_FORMAT_LINE + "\n" in result
+    assert "\n- 語氣平穩直接\n" in personal
+    assert "語氣親切專業" not in personal
+    # 旁邊的行不動
+    assert "\n- 列表用「・」\n" in personal
+    assert "\n- 分隔用空行\n" in group
+
+
+def test_rewrite_leaves_edited_emoji_and_tone_lines_alone():
+    """那一行被後台改過（多了字）就不吻合，不動"""
+    m = load_migration()
+    edited = (
+        fake_personal(m)
+        .replace(OLD_EMOJI_LINE + "\n", OLD_EMOJI_LINE + "，可以用貼圖\n")
+        .replace("- 語氣親切專業\n", "- 語氣親切專業，多用敬語\n")
+    )
+    result = m.rewrite_prompt(m.PERSONAL, edited)
+    assert OLD_EMOJI_LINE + "，可以用貼圖\n" in result
+    assert "- 語氣親切專業，多用敬語\n" in result

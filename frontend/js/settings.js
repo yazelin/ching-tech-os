@@ -1401,7 +1401,7 @@ const SettingsApp = (function () {
         </div>
         <div class="bot-actions">
           <button type="submit" class="btn btn-primary btn-sm ct-erp-link-btn">
-            <span class="icon">${getIcon('link-plus')}</span> 綁定
+            <span class="icon">${getIcon('link')}</span> 綁定
           </button>
         </div>
       </form>
@@ -1469,7 +1469,7 @@ const SettingsApp = (function () {
         body: JSON.stringify({ username, password }),
       });
       if (!resp.ok) throw new Error(await readCtErpError(resp, '綁定失敗'));
-      DesktopModule.showToast('ct-erp 帳號已綁定', 'check');
+      DesktopModule.showToast('ct-erp 帳號已綁定', 'check-circle');
       loadCtErpLink(windowEl);
     } catch (error) {
       showCtErpStatus(container, error.message, true);
@@ -1491,7 +1491,7 @@ const SettingsApp = (function () {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       if (!resp.ok) throw new Error(await readCtErpError(resp, '解除失敗'));
-      DesktopModule.showToast('已解除 ct-erp 綁定', 'check');
+      DesktopModule.showToast('已解除 ct-erp 綁定', 'check-circle');
       loadCtErpLink(windowEl);
     } catch (error) {
       showCtErpStatus(container, error.message, true);

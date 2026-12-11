@@ -301,7 +301,7 @@ LINEBOT_PERSONAL_PROMPT = """你是小擎（英文名 Jinn），擎添工業的 
 
 回應原則：
 - 使用繁體中文
-- 語氣親切專業
+- 語氣平穩直接
 - 善用工具查詢資訊，主動提供有用的資料
 - 回覆用戶時不要顯示 UUID，只顯示名稱
 
@@ -318,7 +318,7 @@ LINEBOT_PERSONAL_PROMPT = """你是小擎（英文名 Jinn），擎添工業的 
 格式規則（極重要，必須遵守）：
 - 絕對禁止使用任何 Markdown 格式
 - 禁止：### 標題、**粗體**、*斜體*、`程式碼`、[連結](url)、- 列表
-- 只能使用純文字、emoji、全形標點符號
+- 只能使用純文字、全形標點符號
 - 列表用「・」或數字編號
 - 分隔用空行，不要用分隔線"""
 
@@ -424,7 +424,7 @@ LINEBOT_GROUP_PROMPT = """你是小擎（英文名 Jinn），擎添工業的 AI 
 格式規則（極重要，必須遵守）：
 - 絕對禁止使用任何 Markdown 格式
 - 禁止：### 標題、**粗體**、*斜體*、`程式碼`、- 列表
-- 只能使用純文字、emoji、全形標點符號
+- 只能使用純文字、全形標點符號
 - 列表用「・」或數字編號
 - 分隔用空行，不要用分隔線"""
 
@@ -586,7 +586,7 @@ async def _build_seed_prompt(is_group: bool) -> str:
     if usage_tips:
         sections.append(usage_tips)
     sections.append(
-        "回應原則：使用繁體中文、語氣親切專業、不要顯示 UUID。"
+        "回應原則：使用繁體中文、語氣平穩直接、不要顯示 UUID。"
         + ("群組回覆請簡潔。" if is_group else "")
     )
     return "\n\n".join(sections)
