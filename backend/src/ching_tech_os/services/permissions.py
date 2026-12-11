@@ -20,28 +20,47 @@ logger = logging.getLogger(__name__)
 
 
 # ============================================================
-# 已停用的 MCP 工具（已移除）
+# 已停用的 MCP 工具
 # ============================================================
-
-# 原有的專案/廠商/物料管理工具已完全移除（遷移至 ERPNext）
-# 保留此結構以供未來使用
-DEPRECATED_TOOLS: dict[str, str] = {}
 
 # ERPNext 工具對應指引（已整合至 AI Agent Prompt）
 ERPNEXT_GUIDANCE: dict[str, str] = {}
+
+# 2026-12-11 起 ERP 與專案的資料以 ct-erp 為準（規格
+# docs/superpowers/specs/2026-12-11-jinn-ct-erp-link-design.md）。CTOS 自己那 12 張
+# ERP／專案表全是 0 筆，這三個 app 的 MCP 工具查的就是那些空表，對 AI 一律停用：
+# - `get_mcp_tool_names()` 不再把它們列進 bot 的工具清單
+# - 模型硬叫也會在 `check_mcp_tool_permission()` 第一關被擋下，回下面這句
+# 桌面 app 與 REST API 不受影響；工具程式碼先留，下一步連表一起刪。
+RETIRED_TOOL_APPS: frozenset[str] = frozenset({
+    "project-management",
+    "vendor-management",
+    "inventory-management",
+})
+
+CT_ERP_RETIRED_TOOL_MESSAGE = (
+    "這支工具已停用：往來對象、物料、庫存、採購與專案的資料以 ct-erp 為準，"
+    "請改用 ask_ct_erp 轉問 ct-erp 的小擎。"
+)
+
+# 已停用的工具 → 被呼叫時回給模型的訊息（定義在 TOOL_APP_MAPPING 之後填入）
+DEPRECATED_TOOLS: dict[str, str] = {}
 
 
 def is_tool_deprecated(tool_name: str) -> tuple[bool, str | None]:
     """檢查工具是否已停用
 
     Args:
-        tool_name: 工具名稱
+        tool_name: 工具名稱（可含 mcp__ching-tech-os__ 前綴）
 
     Returns:
         (is_deprecated, error_message): 若停用則返回 True 和錯誤訊息
     """
-    # 目前無停用工具（已移除的工具不再存在）
-    return False, None
+    clean_name = tool_name.replace("mcp__ching-tech-os__", "")
+    message = DEPRECATED_TOOLS.get(clean_name)
+    if message is None:
+        return False, None
+    return True, message
 
 
 # ============================================================
@@ -144,6 +163,10 @@ TOOL_APP_MAPPING: dict[str, str | None] = {
     # 生圖工具（issue #210）：reference_images 會讀 NAS 根目錄底下的檔案並送到外部服務
     "codex_image_tool": "file-manager",
 
+    # ct-erp 轉問（規格 2026-12-11-jinn-ct-erp-link-design）：不掛 CTOS app 權限，
+    # 查得到什麼由 ct-erp 那邊本人的權限決定；未綁定 CTOS 由 TOOLS_REQUIRE_BOUND_USER 擋
+    "ask_ct_erp": None,
+
     # 通用工具（不需要特定權限）
     "get_message_attachments": None,  # 基礎訊息功能
     "summarize_chat": None,           # 群組對話摘要
@@ -152,6 +175,12 @@ TOOL_APP_MAPPING: dict[str, str | None] = {
     "text_to_speech": None,           # 語音回覆（基礎對話功能）
     "browse_webpage": None,           # 讀公開網頁
 }
+
+DEPRECATED_TOOLS.update({
+    name: CT_ERP_RETIRED_TOOL_MESSAGE
+    for name, app in TOOL_APP_MAPPING.items()
+    if app in RETIRED_TOOL_APPS
+})
 
 # ============================================================
 # 預設權限常數
@@ -270,6 +299,8 @@ TOOLS_REQUIRE_BOUND_USER: set[str] = {
     "generate_md2ppt",
     "generate_md2doc",
     "run_skill_script",
+    # 用「本人」綁的 ct-erp token 去問：沒有 CTOS 帳號就沒有本人可言
+    "ask_ct_erp",
 }
 
 

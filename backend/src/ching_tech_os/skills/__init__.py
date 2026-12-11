@@ -23,6 +23,13 @@ logger = logging.getLogger(__name__)
 # Skills 目錄
 SKILLS_DIR = Path(__file__).parent
 
+# 停用的 skill：不管放在 native、extends 或 external 目錄都不載入（以 name 判斷）。
+# - erp、project：2026-12-11 起 ERP 與專案的資料以 ct-erp 為準，改由 ct-erp skill 的
+#   ask_ct_erp 轉問（規格 docs/superpowers/specs/2026-12-11-jinn-ct-erp-link-design.md）。
+#   這兩個 skill 查的是 CTOS 自己那幾張空表；檔案先留，下一步連表一起刪。
+RETIRED_SKILLS: frozenset[str] = frozenset({"erp", "project"})
+
+
 def _parse_skill_md(text: str, skill_name: str = "") -> tuple[dict, str]:
     """解析 SKILL.md frontmatter（含 contributes 驗證）。"""
     # 延遲 import 避免 skills ↔ services 循環引用
@@ -303,6 +310,9 @@ class SkillManager:
                     if skill is None:
                         skill = self._load_skill_from_yaml(skill_dir, source=source)
                     if skill is None:
+                        continue
+                    if skill.name in RETIRED_SKILLS:
+                        logger.info("略過已停用的 skill: %s (%s)", skill.name, skill_dir)
                         continue
 
                     existing = self._skills.get(skill.name)

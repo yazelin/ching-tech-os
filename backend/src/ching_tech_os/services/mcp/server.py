@@ -522,6 +522,8 @@ async def get_mcp_tool_names(exclude_group_only: bool = False) -> list[str]:
     Returns:
         工具名稱列表，可用於 Claude API 的 tools 參數
     """
+    from ..permissions import is_tool_deprecated
+
     # 群組專用工具
     group_only_tools = {"summarize_chat"}
 
@@ -530,6 +532,9 @@ async def get_mcp_tool_names(exclude_group_only: bool = False) -> list[str]:
 
     for tool in tools:
         if exclude_group_only and tool.name in group_only_tools:
+            continue
+        # 已停用的工具（ERP／專案改問 ct-erp）不列給 bot
+        if is_tool_deprecated(tool.name)[0]:
             continue
         tool_names.append(f"mcp__ching-tech-os__{tool.name}")
 

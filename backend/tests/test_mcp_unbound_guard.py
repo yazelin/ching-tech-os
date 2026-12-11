@@ -9,6 +9,10 @@
   沒被呼叫（不是「查了但濾掉結果」）。
 - 已綁定一般使用者、admin 行為不變（沿用既有 per-app 權限）。
 - 知識庫（knowledge-base）未綁定維持放行——現狀已用條目層級控管，釘住不動。
+
+2026-12-11 起專案／往來／物料三個 app 的工具對 AI 停用（資料以 ct-erp 為準，規格
+`2026-12-11-jinn-ct-erp-link-design.md`），不分綁定與否一律回
+`CT_ERP_RETIRED_TOOL_MESSAGE`，第 6 節另外驗；前幾節的代表工具改用還在用的 app。
 """
 
 from __future__ import annotations
@@ -38,13 +42,17 @@ class _ConnCtx:
 
 # 每個 app 至少一支代表工具，涵蓋 APPS_REQUIRE_BOUND_USER 全集合
 _REQUIRED_APP_TOOLS = [
+    ("file-manager", "search_nas_files"),
+    ("file-manager", "codex_image_tool"),
+    ("printer", "prepare_print_file"),
+]
+
+# 已停用（改問 ct-erp）的 app：不分綁定與否一律擋，訊息是停用說明
+_RETIRED_APP_TOOLS = [
     ("project-management", "get_project"),
     ("project-management", "list_tasks"),
     ("vendor-management", "find_party"),
     ("inventory-management", "get_stock"),
-    ("file-manager", "search_nas_files"),
-    ("file-manager", "codex_image_tool"),
-    ("printer", "prepare_print_file"),
 ]
 
 # 預設權限是 False 的 app：未綁定要擋，但已綁定的一般使用者也要有人開才行，
@@ -116,7 +124,7 @@ async def test_unbound_user_denied_for_admin_granted_apps(
 async def test_unbound_user_denial_message_matches_real_bind_flow() -> None:
     """訊息要對應 bot 實際的綁定流程（登入 CTOS 系統→Bot 管理頁面→驗證碼），
     不是隨口寫的「輸入『綁定』」（沒有這個指令）。"""
-    _, message = await mcp_server.check_mcp_tool_permission("get_project", None)
+    _, message = await mcp_server.check_mcp_tool_permission("search_nas_files", None)
     assert "驗證碼" in message
     assert "輸入「綁定」" not in message
 
@@ -205,7 +213,7 @@ async def test_get_project_unbound_denied_and_service_not_awaited(
 
     result = await project_tools.get_project(name="甲乙自動化", ctos_user_id=None)
 
-    assert result == {"ok": False, "error": permissions_module.BOUND_USER_REQUIRED_MESSAGE}
+    assert result == {"ok": False, "error": permissions_module.CT_ERP_RETIRED_TOOL_MESSAGE}
     project_tools._resolve_project.assert_not_awaited()
 
 
@@ -222,7 +230,7 @@ async def test_list_tasks_unbound_denied_and_service_not_awaited(
 
     result = await project_tools.list_tasks(project="甲乙自動化", ctos_user_id=None)
 
-    assert result == {"ok": False, "error": permissions_module.BOUND_USER_REQUIRED_MESSAGE}
+    assert result == {"ok": False, "error": permissions_module.CT_ERP_RETIRED_TOOL_MESSAGE}
     project_tools._resolve_project.assert_not_awaited()
 
 
@@ -239,7 +247,7 @@ async def test_find_party_unbound_denied_and_service_not_awaited(
 
     result = await erp_tools.find_party(query="丙丁", ctos_user_id=None)
 
-    assert result == {"ok": False, "error": permissions_module.BOUND_USER_REQUIRED_MESSAGE}
+    assert result == {"ok": False, "error": permissions_module.CT_ERP_RETIRED_TOOL_MESSAGE}
     erp_tools.erp_core.find_parties.assert_not_awaited()
 
 
@@ -256,7 +264,7 @@ async def test_get_stock_unbound_denied_and_service_not_awaited(
 
     result = await erp_tools.get_stock(ctos_user_id=None)
 
-    assert result == {"ok": False, "error": permissions_module.BOUND_USER_REQUIRED_MESSAGE}
+    assert result == {"ok": False, "error": permissions_module.CT_ERP_RETIRED_TOOL_MESSAGE}
     erp_tools.inventory_service.get_stock.assert_not_awaited()
 
 
@@ -303,3 +311,26 @@ async def test_search_knowledge_unbound_still_reaches_service(
 
     assert called.get("kwargs", {}).get("public_only") is True
     assert "找不到" in result or "沒有公開" in result or "目前沒有" in result
+
+
+# ============================================================
+# 6. 改問 ct-erp 後停用的工具：誰叫都擋（2026-12-11）
+# ============================================================
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("role", [None, "missing", "user", "admin"])
+@pytest.mark.parametrize("required_app, tool_name", _RETIRED_APP_TOOLS)
+async def test_retired_tools_denied_for_everyone(
+    monkeypatch: pytest.MonkeyPatch, required_app: str, tool_name: str, role
+) -> None:
+    monkeypatch.setattr(mcp_server, "ensure_db_connection", AsyncMock())
+    row = None if role in (None, "missing") else {"role": role, "preferences": {}}
+    conn = SimpleNamespace(fetchrow=AsyncMock(return_value=row))
+    monkeypatch.setattr(mcp_server, "get_connection", lambda: _ConnCtx(conn))
+
+    user_id = None if role is None else 1
+    allowed, message = await mcp_server.check_mcp_tool_permission(tool_name, user_id)
+    assert allowed is False
+    assert message == permissions_module.CT_ERP_RETIRED_TOOL_MESSAGE
+    assert "ask_ct_erp" in message
