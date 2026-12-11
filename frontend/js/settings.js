@@ -1,6 +1,6 @@
 /**
  * ChingTech OS - Settings Application
- * 系統設定應用程式：主題設定、偏好管理、使用者管理、Bot 設定
+ * 系統設定應用程式：主題設定、偏好管理、ct-erp 帳號綁定、使用者管理、Bot 設定
  */
 
 const SettingsApp = (function () {
@@ -47,6 +47,10 @@ const SettingsApp = (function () {
             <li class="settings-nav-item active" data-section="appearance">
               <span class="icon">${getIcon('palette')}</span>
               <span>外觀</span>
+            </li>
+            <li class="settings-nav-item" data-section="ct-erp">
+              <span class="icon">${getIcon('link')}</span>
+              <span>ct-erp 帳號</span>
             </li>
             ${isAdmin ? `
             <li class="settings-nav-item" data-section="users">
@@ -134,6 +138,15 @@ const SettingsApp = (function () {
             </div>
           </section>
 
+          <!-- ct-erp 帳號綁定（每個人綁自己的） -->
+          <section class="settings-section" id="section-ct-erp">
+            <h2 class="settings-section-title">ct-erp 帳號</h2>
+            <div class="settings-group">
+              <p class="ct-erp-hint">綁定後在 LINE／Telegram 私訊問 ERP 的事，小擎會用你在 ct-erp 的權限查。</p>
+              <div class="ct-erp-link-container"></div>
+            </div>
+          </section>
+
           <!-- 使用者管理（管理員限定） -->
           ${isAdmin ? `
           <section class="settings-section" id="section-users">
@@ -160,6 +173,10 @@ const SettingsApp = (function () {
           <button class="mobile-tab-item active" data-section="appearance">
             <span class="icon">${getIcon('palette')}</span>
             <span class="mobile-tab-label">外觀</span>
+          </button>
+          <button class="mobile-tab-item" data-section="ct-erp">
+            <span class="icon">${getIcon('link')}</span>
+            <span class="mobile-tab-label">ct-erp</span>
           </button>
           ${isAdmin ? `
           <button class="mobile-tab-item" data-section="users">
@@ -255,6 +272,12 @@ const SettingsApp = (function () {
       const usersContainer = windowEl.querySelector('.users-list-container');
       if (usersContainer) UIHelpers.showLoading(usersContainer, { text: '載入中…' });
       loadUsersList(windowEl);
+    }
+    // 如果切換到 ct-erp 帳號，載入綁定狀態
+    if (sectionId === 'ct-erp') {
+      const ctErpContainer = windowEl.querySelector('.ct-erp-link-container');
+      if (ctErpContainer) UIHelpers.showLoading(ctErpContainer, { text: '載入中…' });
+      loadCtErpLink(windowEl);
     }
     // 如果切換到 Bot 設定，載入設定
     if (sectionId === 'bot-settings') {
@@ -1290,6 +1313,188 @@ const SettingsApp = (function () {
       loadBotSettings(windowEl);
     } catch (error) {
       showBotStatus(container, platform, `清除失敗：${error.message}`, true);
+    }
+  }
+
+  // ==========================================================================
+  // ct-erp 帳號綁定
+  // ==========================================================================
+
+  /** 把 API 的 ISO 時間轉成 yyyy/mm/dd */
+  function formatCtErpDate(iso) {
+    if (!iso) return '未設定';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '未設定';
+    return d.toLocaleDateString('zh-TW', { year: 'numeric', month: '2-digit', day: '2-digit' });
+  }
+
+  /** 讀 API 錯誤訊息（不回顯任何輸入內容） */
+  async function readCtErpError(resp, fallback) {
+    try {
+      const data = await resp.json();
+      if (data && typeof data.detail === 'string') return data.detail;
+    } catch (e) {
+      // 回應不是 JSON：用預設訊息
+    }
+    return fallback;
+  }
+
+  /**
+   * 載入 ct-erp 綁定狀態
+   * @param {HTMLElement} windowEl
+   */
+  async function loadCtErpLink(windowEl) {
+    const container = windowEl.querySelector('.ct-erp-link-container');
+    if (!container) return;
+
+    try {
+      const token = LoginModule.getToken();
+      const resp = await fetch('/api/ct-erp/link', {
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (!resp.ok) throw new Error(await readCtErpError(resp, `HTTP ${resp.status}`));
+      const data = await resp.json();
+      container.innerHTML = renderCtErpLink(data);
+      bindCtErpLinkEvents(container, windowEl);
+    } catch (error) {
+      UIHelpers.showError(container, { message: `載入失敗：${error.message}`, onRetry: () => loadCtErpLink(windowEl) });
+    }
+  }
+
+  /**
+   * 渲染 ct-erp 綁定區塊：未綁定顯示帳密表單，已綁定顯示帳號與到期日
+   * @param {Object} data - GET /api/ct-erp/link 的回應
+   * @returns {string}
+   */
+  function renderCtErpLink(data) {
+    if (data && data.linked) {
+      const name = escapeHtml(data.erp_display_name || data.erp_username || '');
+      const username = escapeHtml(data.erp_username || '');
+      return `
+        <div class="ct-erp-linked">
+          <div class="ct-erp-linked-row">
+            <span class="icon">${getIcon('account-check')}</span>
+            <span>已綁定：${name}（${username}）</span>
+          </div>
+          <div class="ct-erp-linked-row ct-erp-muted">到期日：${escapeHtml(formatCtErpDate(data.expires_at))}</div>
+        </div>
+        <div class="bot-actions">
+          <button class="btn btn-ghost btn-sm ct-erp-unlink-btn">
+            <span class="icon">${getIcon('link-off')}</span> 解除綁定
+          </button>
+        </div>
+        <div class="bot-status-msg ct-erp-status-msg"></div>
+      `;
+    }
+
+    return `
+      <form class="bot-fields ct-erp-link-form" autocomplete="off">
+        <div class="bot-field-row">
+          <label class="bot-field-label" for="ct-erp-username">ct-erp 帳號</label>
+          <input type="text" id="ct-erp-username" class="input ct-erp-username" name="ct-erp-username"
+            autocomplete="off" spellcheck="false">
+        </div>
+        <div class="bot-field-row">
+          <label class="bot-field-label" for="ct-erp-password">ct-erp 密碼</label>
+          <input type="password" id="ct-erp-password" class="input ct-erp-password" name="ct-erp-password"
+            autocomplete="new-password">
+        </div>
+        <div class="bot-actions">
+          <button type="submit" class="btn btn-primary btn-sm ct-erp-link-btn">
+            <span class="icon">${getIcon('link-plus')}</span> 綁定
+          </button>
+        </div>
+      </form>
+      <div class="bot-status-msg ct-erp-status-msg"></div>
+    `;
+  }
+
+  /**
+   * 顯示 ct-erp 區塊的狀態訊息
+   */
+  function showCtErpStatus(container, message, isError = false) {
+    const el = container.querySelector('.ct-erp-status-msg');
+    if (!el) return;
+    if (isError) {
+      UIHelpers.showError(el, { message, variant: 'compact' });
+    } else {
+      el.textContent = message;
+      el.className = 'bot-status-msg ct-erp-status-msg bot-status-success';
+    }
+  }
+
+  /**
+   * 綁定 ct-erp 區塊的事件
+   */
+  function bindCtErpLinkEvents(container, windowEl) {
+    const form = container.querySelector('.ct-erp-link-form');
+    if (form) {
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submitCtErpLink(container, windowEl);
+      });
+    }
+    const unlinkBtn = container.querySelector('.ct-erp-unlink-btn');
+    if (unlinkBtn) {
+      unlinkBtn.addEventListener('click', () => unlinkCtErp(container, windowEl));
+    }
+  }
+
+  /**
+   * 送出 ct-erp 帳密綁定（密碼送出後立刻清掉欄位）
+   */
+  async function submitCtErpLink(container, windowEl) {
+    const usernameInput = container.querySelector('.ct-erp-username');
+    const passwordInput = container.querySelector('.ct-erp-password');
+    const button = container.querySelector('.ct-erp-link-btn');
+    const username = usernameInput ? usernameInput.value.trim() : '';
+    const password = passwordInput ? passwordInput.value : '';
+    if (passwordInput) passwordInput.value = '';
+
+    if (!username || !password) {
+      showCtErpStatus(container, '請輸入 ct-erp 帳號和密碼', true);
+      return;
+    }
+
+    if (button) button.disabled = true;
+    showCtErpStatus(container, '綁定中…');
+    try {
+      const token = LoginModule.getToken();
+      const resp = await fetch('/api/ct-erp/link', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username, password }),
+      });
+      if (!resp.ok) throw new Error(await readCtErpError(resp, '綁定失敗'));
+      DesktopModule.showToast('ct-erp 帳號已綁定', 'check');
+      loadCtErpLink(windowEl);
+    } catch (error) {
+      showCtErpStatus(container, error.message, true);
+      if (button) button.disabled = false;
+    }
+  }
+
+  /**
+   * 解除 ct-erp 綁定
+   */
+  async function unlinkCtErp(container, windowEl) {
+    if (!confirm('確定要解除 ct-erp 綁定？\n解除後在 LINE／Telegram 就不能問 ERP 的事，要重新綁定才行。')) {
+      return;
+    }
+    try {
+      const token = LoginModule.getToken();
+      const resp = await fetch('/api/ct-erp/link', {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` },
+      });
+      if (!resp.ok) throw new Error(await readCtErpError(resp, '解除失敗'));
+      DesktopModule.showToast('已解除 ct-erp 綁定', 'check');
+      loadCtErpLink(windowEl);
+    } catch (error) {
+      showCtErpStatus(container, error.message, true);
     }
   }
 

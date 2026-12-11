@@ -703,6 +703,33 @@
 }
 
 /* ==========================================================================
+   ct-erp 帳號綁定
+   ========================================================================== */
+
+.ct-erp-hint {
+  margin: 0 0 var(--spacing-md);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.ct-erp-linked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.ct-erp-linked-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.ct-erp-muted {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
    Bot Settings (Bot 設定)
    ========================================================================== */
 
