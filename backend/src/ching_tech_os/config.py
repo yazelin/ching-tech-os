@@ -379,7 +379,7 @@ class Settings:
         s.strip()
         for s in _get_env(
             "BOT_TRIGGER_NAMES",
-            "ChingTech 擎添工業,ChingTech,擎添,ctos,Jinn,小擎,jinn",
+            "ChingTech 擎添工業,ChingTech,擎添,ctos,Jinn,小擎",
         ).split(",")
         if s.strip()
     ]

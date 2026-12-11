@@ -71,6 +71,14 @@ def test_should_respond_prefix_and_strip_paths() -> None:
     m3 = SimpleNamespace(reply_to_message=None, entities=None, text="hello")
     assert handler._should_respond_in_group(m3, bot_username="ctos_bot") is False
 
+    # 叫名字（和 LINE 同一個「@名字」規則）
+    for text in ("@小擎 這個月採購單有幾張", "@Jinn 幫我查", "請 @jinn 看一下"):
+        m = SimpleNamespace(reply_to_message=None, entities=None, text=text)
+        assert handler._should_respond_in_group(m, bot_username="ctos_bot") is True, text
+    for text in ("小擎今天好像很忙", "Jinn is busy", None):
+        m = SimpleNamespace(reply_to_message=None, entities=None, text=text)
+        assert handler._should_respond_in_group(m, bot_username="ctos_bot") is False, text
+
     assert handler._prefix_user("x", SimpleNamespace(full_name="小明")) == "user[小明]: x"
     assert handler._prefix_user("x", None) == "x"
     assert handler._strip_bot_mention("@Ctos_Bot 幫我", "ctos_bot") == "幫我"
@@ -553,6 +561,8 @@ async def test_handle_text_with_ai_success(monkeypatch: pytest.MonkeyPatch) -> N
     env = captured_call_ai_kwargs["extra_mcp_env"]
     assert env["CTOS_BOT_USER_ID"] == "9"
     assert "CTOS_BOT_GROUP_ID" not in env
+    # 一對一私訊：允許 ask_ct_erp
+    assert env["CTOS_CT_ERP_ALLOWED"] == "1"
 
 
 @pytest.mark.asyncio
@@ -721,3 +731,5 @@ async def test_handle_text_with_ai_group_injects_bot_group_id(
     assert env["CTOS_BOT_USER_ID"] == "9"  # bot_users.platform_user_id
     assert chat_id not in env.values()
     assert env["CTOS_AGENT_ID"] == "agent-7"
+    # 群組：不允許 ask_ct_erp
+    assert "CTOS_CT_ERP_ALLOWED" not in env

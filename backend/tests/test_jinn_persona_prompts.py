@@ -435,6 +435,11 @@ def test_real_postgres_round_trip():
             m035.upgrade()
             upgraded = dict(conn.execute(sa.text("SELECT name, content FROM ai_prompts")).fetchall())
             assert upgraded[m035.PERSONAL].startswith(m035.NEW_OPENING)
+            for content in upgraded.values():
+                assert "純文字、emoji" not in content
+            assert "語氣平穩直接" in upgraded[m035.PERSONAL]
+            backups = conn.execute(sa.text(f"SELECT count(*) FROM {m035.BACKUP_TABLE}")).scalar()
+            assert backups == 2
             conn.execute(sa.text("INSERT INTO users DEFAULT VALUES"))
             conn.execute(sa.text(
                 "INSERT INTO ct_erp_links (user_id, erp_username, erp_display_name, token_encrypted)"
@@ -467,15 +472,18 @@ def test_default_trigger_names_include_jinn():
     )
     assert out.returncode == 0, out.stderr
     names = __import__("json").loads(out.stdout.strip().splitlines()[-1])
-    for name in ("ChingTech", "擎添", "Jinn", "小擎", "jinn"):
+    for name in ("ChingTech", "擎添", "Jinn", "小擎"):
         assert name in names
+    # 比對不分大小寫，不重複列小寫的 jinn
+    assert "jinn" not in names
+    assert len({n.lower() for n in names}) == len(names)
 
 
 def test_trigger_matches_jinn_mentions(monkeypatch):
     from ching_tech_os.config import settings
     from ching_tech_os.services.bot_line.trigger import should_trigger_ai
 
-    monkeypatch.setattr(settings, "line_bot_trigger_names", ["擎添", "Jinn", "小擎", "jinn"])
+    monkeypatch.setattr(settings, "line_bot_trigger_names", ["擎添", "Jinn", "小擎"])
     assert should_trigger_ai("@小擎 這個月採購單有幾張", is_group=True)
     assert should_trigger_ai("@Jinn 幫我查", is_group=True)
     assert should_trigger_ai("@jinn 幫我查", is_group=True)

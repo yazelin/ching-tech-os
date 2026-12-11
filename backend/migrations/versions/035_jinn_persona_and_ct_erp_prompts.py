@@ -44,7 +44,7 @@ OLD_OPENING = "你是擎添工業的 AI 助理"
 NEW_OPENING = "你是小擎（英文名 Jinn），擎添工業的 AI 助理"
 
 # ching-tech/brand docs/10-jinn-persona.md 的「她怎麼講話」「她不做的事」，照抄不改寫。
-# 改這段要先改 brand 那份，再同步這裡與 services/bot/agents.py 的 JINN_PERSONA_PROMPT
+# 改這段要先改 brand 那份，再同步這裡與 services/linebot_agents.py 的 JINN_PERSONA_PROMPT
 # （測試會比對兩邊逐字相同）。
 PERSONA = """【小擎的講話方式】
 以下取自擎添的 Jinn 人設，「她」就是你。
