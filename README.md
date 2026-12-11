@@ -37,13 +37,23 @@ ChingTech OS 是擎添工業內部使用的整合式工作平台，以 Web 技�
 | Telegram Bot | 完成 | Telegram 私訊/群組 AI 對話、帳號綁定、圖片/檔案接收、回覆引用、與 Line Bot 共用 MCP 工具、AI Agent 和斜線指令 |
 | 訊息中心 | 完成 | 系統訊息、登入記錄追蹤、未讀狀態管理 |
 | 使用者管理 | 完成 | CTOS 本地帳號管理、建立/編輯/重設密碼/停用/啟用/刪除使用者、清除密碼恢復 NAS 認證、功能權限設定 |
-| 系統設定 | 完成 | 亮色/暗色主題切換、Bot 憑證管理 |
+| 系統設定 | 完成 | 亮色/暗色主題切換、Bot 憑證管理、ct-erp 帳號綁定 |
 | Jinn 工作狀態 | 完成 | 唯讀顯示 Jinn 開發代理的工作狀態與待處理事項，每 30 秒更新；app 權限預設關閉，管理員逐人開放 |
 | AI Skills | 完成 | base/file-manager（script-first）、影片/音訊下載（media-downloader）、逐字稿轉錄（media-transcription）、Hub 安裝（ClawHub/SkillHub）、Skill script fallback 策略、背景研究（research-skill + Brave Search） |
 
 ## 近期架構更新（2026-03）
 
 ### 2026-12
+
+- **Jinn 改問 ct-erp（身分串接＋改名小擎）**：ERP 與專案的資料以 ct-erp（.6）為準。每個人在
+  「系統設定 → ct-erp 帳號」用 ct-erp 帳密綁一次（CTOS 只存 ct-erp 發的 token，加密後存
+  `ct_erp_links`，migration 034，密碼不存），之後在 LINE／Telegram 私訊問 ERP 或專案的事，
+  `ask_ct_erp` 工具用提問者本人在 ct-erp 的權限轉問 ct-erp 的小擎；群組裡只請人私訊。
+  CTOS 自己那幾張空的 ERP／專案表的 MCP 工具與 `erp`、`project` skill 對 AI 停用（桌面 app 與
+  REST 不動，下一步連表一起刪）。bot 自稱改成小擎（Jinn），提示詞加上 brand 的人設
+  （migration 035，downgrade 從備份表還原原文），群組裡叫「Jinn」「小擎」也會回。設定：
+  `CT_ERP_URL`（預設 `http://192.168.11.6:8000`）、`CT_ERP_ASK_TIMEOUT_SEC`（預設 300）。
+  規格 `docs/superpowers/specs/2026-12-11-jinn-ct-erp-link-design.md`。
 
 - **Jinn 工作狀態（`jinn-status`）**：新桌面 app，唯讀顯示 Jinn（開發代理）的工作狀態：等你處理的事、
   正在做的工作、服務與計時器、待辦清單進度、Jinn 工單、ct-erp 開發票、小擎狀態與最新警告摘要。
@@ -62,7 +72,7 @@ ChingTech OS 是擎添工業內部使用的整合式工作平台，以 Web 技�
   問人，不自己猜；REST（`/api/parties` 等）只服務新前端，兩者共用同一層 service。
   每筆寫入同交易寫稽核並回 `audit_id`，主檔是軟刪除、採購單是取消不是刪。前端進行中。
 
-- **bot 與舊程式切換到往來與物料模組**：Line／Telegram bot 的 prompt（程式碼與
+- **bot 與舊程式切換到往來與物料模組**（2026-12-11 起 bot 改問 ct-erp，見上面 2026-12）：Line／Telegram bot 的 prompt（程式碼與
   `ai_prompts`，migration 032）、`skills/erp`、`skills/project`、ctos CLI 的 `erp`
   子命令與舊桌面都已改指新工具與新前端，不再出現 `mcp__erpnext__*` 與 `http://ct.erp`。
   ERPNext 已由往來與物料模組取代（2026-09），停用步驟見規格

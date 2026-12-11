@@ -69,7 +69,7 @@ Line Platform
 | 簡報生成 | 根據主題或大綱生成 PowerPoint 簡報 |
 | MD2PPT/MD2DOC 文件轉換 | 透過對話產生可線上編輯的簡報（PPT）或文件（Word） |
 | 文件讀取 | 支援讀取 Word、Excel、PowerPoint、PDF 文件內容 |
-| 往來與物料 | 查詢廠商／客戶、物料庫存，開採購單與收貨（取代 ERPNext） |
+| ERP 與專案（ct-erp） | 私訊問廠商／客戶、物料庫存、採購、帳務、專案，轉問 ct-erp 的小擎、用本人在 ct-erp 的權限回答（要先在系統設定綁 ct-erp 帳號；群組只請人私訊） |
 | 知識庫 | 透過對話新增筆記、搜尋知識、管理附件、讀取附件內容 |
 | NAS 檔案搜尋 | 搜尋並發送 NAS 共享檔案（圖片直接發送） |
 | 媒體下載 | 從網路下載影片/音訊檔案到 NAS |
@@ -337,7 +337,15 @@ LINE 和 Telegram 共用 `CommandRouter` 框架（`services/bot/commands.py`）�
 
 AI 助理可使用的工具（完整列表見 [docs/mcp-server.md](mcp-server.md)）：
 
-**專案管理**
+**ERP 與專案（轉問 ct-erp）**
+
+2026-12-11 起往來對象、物料、庫存、採購、銷貨、傳票、收付款、專案管理都以 ct-erp 為準，
+bot 用 `ask_ct_erp` 轉問 ct-erp 的小擎（規格 `docs/superpowers/specs/2026-12-11-jinn-ct-erp-link-design.md`）。
+下面「專案管理」「往來與物料」兩組工具查的是 CTOS 自己的空表，已對 AI 停用（不列給 bot、
+硬叫會被擋），`skills/erp`、`skills/project` 也不再載入；程式碼先留，下一步連表一起刪。
+bot 自稱小擎（Jinn），群組裡 `@Jinn`、`@小擎` 也會觸發。
+
+**專案管理（已對 AI 停用）**
 
 `services/mcp/project_tools.py` 提供 `find_project`、`get_project`、
 `list_overdue_milestones`、`list_tasks`、`create_task`、`update_task`、
@@ -345,7 +353,7 @@ AI 助理可使用的工具（完整列表見 [docs/mcp-server.md](mcp-server.md
 （migration 033 把 prompt 切過去）。寫入類要 admin 或該專案成員；
 建立專案不開放給 bot，prompt 會把人導到 os.ching-tech.com/projects。
 
-**往來與物料（取代 ERPNext）**
+**往來與物料（取代 ERPNext；已對 AI 停用）**
 
 2026-09 起供應商／客戶、物料庫存與採購改用 CTOS 自己的資料庫
 （`services/mcp/erp_tools.py`），原本的 `mcp__erpnext__*` 工具不再出現在 prompt 裡。
