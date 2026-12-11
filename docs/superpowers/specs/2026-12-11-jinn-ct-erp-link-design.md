@@ -57,20 +57,21 @@
 2. **設定** `CT_ERP_URL`，預設 `http://192.168.11.6:8000`；`CT_ERP_ASK_TIMEOUT_SEC` 預設 300。
 3. **API**（登入的 CTOS 使用者，只能動自己的）：
    - `GET /api/ct-erp/link`：回有沒有綁、綁的 ct-erp 帳號名稱、到期日。不回 token。
-   - `POST /api/ct-erp/link {username, password}`：拿這組帳密呼叫 ct-erp `POST /api/users/me/ctos-link`，存 token 後丟掉密碼。帳密錯回 400「ct-erp 帳號或密碼錯誤」；ct-erp 回 404（舊版還沒這個端點）回 502「ct-erp 還沒更新到支援綁定的版本」。密碼不進 log、不進例外訊息。
+   - `POST /api/ct-erp/link {username, password}`：拿這組帳密呼叫 ct-erp `POST /api/users/me/ctos-link`，存 token 後丟掉密碼。帳密錯回 400「ct-erp 帳號或密碼錯誤」；ct-erp 回 404 或 405（舊版還沒這個端點；它在 `/` 掛了 StaticFiles，沒有路由的 POST 可能回 405）回 502「ct-erp 還沒更新到支援綁定的版本」。密碼不進 log、不進例外訊息。
    - `DELETE /api/ct-erp/link`：呼叫 ct-erp 撤銷（失敗也照刪本地，並記警告），刪本地那列。
 4. **介面**：系統設定 app 加一區「ct-erp 帳號」：未綁定顯示帳號、密碼兩格和「綁定」；已綁定顯示「已綁定：顯示名稱（帳號）」「到期日」和「解除綁定」。說明一句：「綁定後在 LINE／Telegram 私訊問 ERP 的事，小擎會用你在 ct-erp 的權限查。」
 5. **MCP 工具 `ask_ct_erp(question, ctos_user_id)`**（新檔 `services/mcp/ct_erp_tools.py`，身分走既有 `resolve_ctos_user_id`／`resolve_bot_identity`，模型給的 id 不算數）：
    - 在群組裡呼叫 → 回「ERP 的資料只在私訊回答，請私訊我。」不打 ct-erp。
+   - 只有伺服器注入 `CTOS_CT_ERP_ALLOWED=1` 的連線能用：bot 一對一私訊、CTOS 網頁聊天。LINE 多人聊天室（room，沒有 group_id）同樣回請私訊；排程任務會用建立者的 `CTOS_USER_ID` 跑、結果推到別處，不注入這個旗標，一律拒絕。
    - 沒綁 CTOS 帳號 → 走既有 `require_bound_user` 的訊息。
    - 綁了 CTOS 但沒綁 ct-erp → 回「你還沒綁 ct-erp 帳號：到 CTOS 的系統設定 →『ct-erp 帳號』輸入 ct-erp 的帳密綁一次。」
-   - 有綁：同一個人 30 分鐘內續問就沿用 `erp_chat_id`，否則建新對話；送訊息、讀 SSE 到 `done`／`error`，把 `text` 事件串起來（遇 `reset` 清空，跟 ct-erp 那邊一致）回給模型。回 401 → 刪本地綁定、回「ct-erp 的綁定失效了，請到 CTOS 系統設定重新綁定。」逾時或連不上 → 回「ct-erp 的小擎現在沒回應」，不重試。
+   - 有綁：同一個人 30 分鐘內續問就沿用 `erp_chat_id`，否則建新對話；送訊息、讀 SSE 到 `done`／`error`，把 `text` 事件串起來（遇 `reset` 清空，跟 ct-erp 那邊一致）回給模型。回 401 或綁定過期 → 刪本地綁定（只刪 token 還是這一份的那列，避免問到一半時使用者重綁、舊提問把新綁定刪掉）、回「ct-erp 的綁定失效了，請到 CTOS 系統設定重新綁定。」token 解不開（多半是 `BOT_SECRET_KEY` 換了）→ 不刪綁定、記錯誤 log、回「ct-erp 綁定讀不出來，請通知管理員。」逾時或連不上 → 回「ct-erp 的小擎現在沒回應」，不重試。
    - 回給模型的內容開頭標明「以下是 ct-erp 小擎查到的結果」，讓模型照轉不改數字。
 6. **技能**：新增 `skills/ct-erp/SKILL.md`，allowed-tools `ask_ct_erp`，說明：往來對象、物料、庫存、採購、銷貨、傳票、收付款、專案管理，一律用 `ask_ct_erp` 把使用者的原話（補上必要的上下文）轉過去，回答照轉；不要自己編數字。原本的 `erp`、`project` 技能停用（讓 bot 載不到，檔案與工具程式碼先留，下一步連表一起刪）。
 7. **提示詞**：
    - 程式裡的預設提示詞（`LINEBOT_PERSONAL_PROMPT`、`LINEBOT_GROUP_PROMPT`、`_build_seed_prompt`）開頭改成「你是小擎（英文名 Jinn），擎添工業的 AI 助理」，並加一段人設（取 `10-jinn-persona.md` 的「怎麼講話」「不做的事」，照抄不改寫）。
    - alembic migration 改正式資料庫那兩份提示詞：只在開頭還是原本那句時才換開頭並加人設段；把【專案管理】這類指向空表工具的段落換成一段「ERP 與專案的事用 ask_ct_erp 問 ct-erp」。downgrade 要能還原原文（migration 裡存舊內容，或另存備份表）。改之前先在測試資料庫用正式那兩份內容的副本驗過（內容要從正式庫唯讀抓，不准寫回）。
-8. **觸發名稱**：`line_bot_trigger_names` 預設值加 `Jinn`、`小擎`、`jinn`。
+8. **觸發名稱**：`line_bot_trigger_names` 預設值加 `Jinn`、`小擎`（比對不分大小寫，不另列 `jinn`）。Telegram 群組原本只認 @bot 帳號與回覆 bot 的訊息，另外加上訊息裡有「@Jinn」「@小擎」也觸發，和 LINE 同一個「@名字」規則。
 9. **文件**：09-18 規格檔頭標「已作廢，見本文件」；docs 裡 ERP／專案技能的說明改指向本文件。
 
 ## 驗收

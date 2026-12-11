@@ -317,7 +317,10 @@ result = await execute_tool("generate_md2doc", {
 - 身分只認伺服器注入的 `CTOS_USER_ID`，沒有注入就回綁定 CTOS 的提示（`TOOLS_REQUIRE_BOUND_USER`）；
   `resolve_ctos_user_id()` 那種「沒注入就用參數」的退路在這支不適用。
 - 群組（有 `CTOS_BOT_GROUP_ID`／`CTOS_GROUP_ID`）一律回「ERP 的資料只在私訊回答，請私訊我。」，不打 ct-erp。
-- 沒綁 ct-erp → 請他到 CTOS 系統設定綁；ct-erp 回 401 → 刪本地綁定並請他重綁；逾時或連不上 →
+- 只有注入 `CTOS_CT_ERP_ALLOWED=1` 的連線能用（`build_bot_mcp_env(private_chat=True)` 的一對一私訊、
+  網頁聊天的 `ct_erp_allowed_env()`）。LINE 多人聊天室（room）回請私訊；排程任務沒有旗標，一律拒絕。
+- 沒綁 ct-erp → 請他到 CTOS 系統設定綁；ct-erp 回 401 或過期 → 刪本地綁定（只刪 token 沒換過的那列）
+  並請他重綁；token 解不開 → 不刪、記錯誤 log、請他通知管理員；逾時或連不上 →
   「ct-erp 的小擎現在沒回應」，不重試。同一個人 30 分鐘內續問沿用 ct-erp 那邊同一個對話。
 - 綁定在網頁做（系統設定 →「ct-erp 帳號」，API `/api/ct-erp/link`），CTOS 只存加密後的 ct-erp token。
 

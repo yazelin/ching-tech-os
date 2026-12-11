@@ -343,7 +343,8 @@ AI 助理可使用的工具（完整列表見 [docs/mcp-server.md](mcp-server.md
 bot 用 `ask_ct_erp` 轉問 ct-erp 的小擎（規格 `docs/superpowers/specs/2026-12-11-jinn-ct-erp-link-design.md`）。
 下面「專案管理」「往來與物料」兩組工具查的是 CTOS 自己的空表，已對 AI 停用（不列給 bot、
 硬叫會被擋），`skills/erp`、`skills/project` 也不再載入；程式碼先留，下一步連表一起刪。
-bot 自稱小擎（Jinn），群組裡 `@Jinn`、`@小擎` 也會觸發。
+bot 自稱小擎（Jinn），群組裡 `@Jinn`、`@小擎` 也會觸發（LINE 與 Telegram 都是）。
+`ask_ct_erp` 只在一對一私訊與網頁聊天能用；群組、LINE 多人聊天室（room）、排程任務都會被擋。
 
 **專案管理（已對 AI 停用）**
 
