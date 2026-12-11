@@ -2,6 +2,10 @@
 
 PR 7（`.superpowers/sdd/erp-bot-switch/brief.md`）：確認 ERPNext 的痕跡從
 prompt、skills、CLI 與舊桌面移除，換成 `services/mcp/erp_tools.py` 的新工具。
+
+2026-12-11 起（migration 035，規格 `2026-12-11-jinn-ct-erp-link-design.md`）bot 改問
+ct-erp：prompt 裡的往來與物料段落換成 ask_ct_erp、`skills/erp` 停用。這裡關於「程式碼
+prompt 要有新工具」與「skill 要載入」的檢查改成新的期望；migration 032 本身的測試不變。
 """
 
 from __future__ import annotations
@@ -56,28 +60,12 @@ def test_code_prompt_has_no_erpnext(prompt_name: str) -> None:
     "prompt_name",
     ["LINEBOT_PERSONAL_PROMPT", "LINEBOT_GROUP_PROMPT"],
 )
-def test_code_prompt_has_new_tools(prompt_name: str) -> None:
+def test_code_prompt_no_longer_lists_erp_module_tools(prompt_name: str) -> None:
+    """migration 035 之後：往來與物料改問 ct-erp，空表工具不再出現在 prompt"""
     prompt = getattr(linebot_agents, prompt_name)
     for tool in PARTY_TOOLS + INVENTORY_TOOLS:
-        assert tool in prompt, f"{prompt_name} 缺少工具 {tool}"
-
-
-@pytest.mark.parametrize(
-    "prompt_name",
-    ["LINEBOT_PERSONAL_PROMPT", "LINEBOT_GROUP_PROMPT"],
-)
-def test_code_prompt_points_to_new_frontend(prompt_name: str) -> None:
-    """專案沒有 MCP 工具，要引導到新前端"""
-    prompt = getattr(linebot_agents, prompt_name)
-    assert "os.ching-tech.com/projects" in prompt
-
-
-def test_code_prompt_keeps_usage_rules() -> None:
-    """skills/erp/SKILL.md 的三條規矩要寫進 prompt"""
-    prompt = linebot_agents.LINEBOT_PERSONAL_PROMPT
-    assert "先 find 再寫" in prompt
-    assert "候選" in prompt
-    assert "audit_id" in prompt
+        assert tool not in prompt, f"{prompt_name} 仍列出 {tool}"
+    assert "ct-erp" in prompt
 
 
 # ============================================================
@@ -169,29 +157,27 @@ def test_migration_032_rewrite_reports_already_switched() -> None:
     assert already == ["personal_party"]
 
 
-def test_migration_032_new_sections_match_linebot_agents_verbatim() -> None:
-    """migration 的新段落（再套上後續 migration）要和 linebot_agents.py 逐字相等
+def test_migration_032_new_sections_chain_into_migration_035() -> None:
+    """032 換上去的段落（再套上 033）要是 035 認得的舊段落——鏈接得起來才算數
 
-    兩份文字是分開維護的（migration 必須自足），這條擋的是只改一邊。
-    032 換上去的專案段落後來被 033 換成專案 MCP 工具，所以比對前先把 033
-    往前套一次——鏈接得起來才算數。
+    原本這條比對的是 linebot_agents.py；035 把整塊往來與物料段落換成 ask_ct_erp 之後，
+    改成確認 035 的舊段落涵蓋 032→033 的產出，正式庫才找得到要換的地方。
     """
     from tests.test_project_bot_switch import _load_migration_033
 
     module = _load_migration_032()
     later = _load_migration_033()
-    prompts = {
-        module.PERSONAL: linebot_agents.LINEBOT_PERSONAL_PROMPT,
-        module.GROUP: linebot_agents.LINEBOT_GROUP_PROMPT,
-    }
-    for prompt_name, names in module.PROMPT_SECTIONS.items():
-        for name in names:
-            new, _missing, _already = later.rewrite(
-                module.SECTIONS[name][1], list(later.SECTIONS)
-            )
-            assert new in prompts[prompt_name], (
-                f"{name} 的新段落和 linebot_agents.py 的 {prompt_name} 對不起來"
-            )
+    final = _load_migration_035()
+    old_035 = "\n".join(old for old, _new in final.SECTIONS.values())
+    for name in module.SECTIONS:
+        new, _missing, _already = later.rewrite(module.SECTIONS[name][1], list(later.SECTIONS))
+        assert new in old_035, f"{name} 的新段落沒有被 035 涵蓋"
+
+
+def _load_migration_035():
+    from tests.test_jinn_persona_prompts import load_migration
+
+    return load_migration()
 
 
 # ---- _apply（假連線，不碰真資料庫）----
@@ -312,22 +298,18 @@ def test_project_skill_has_no_erpnext_tools() -> None:
 
 
 @pytest.mark.asyncio
-async def test_erp_skill_loads_for_inventory_only_user() -> None:
-    """skills/erp 掛兩個 app，只有 inventory-management 的一般使用者也要拿得到"""
+@pytest.mark.parametrize(
+    "permissions",
+    [{"inventory-management": True}, {"vendor-management": True}],
+)
+async def test_erp_skill_is_retired(permissions) -> None:
+    """2026-12-11 起 skills/erp 停用（檔案還在），有權限的人也拿不到；改由 ct-erp skill 接手"""
     from ching_tech_os.skills import get_skill_manager
 
     sm = get_skill_manager()
-    skills = await sm.get_skills_for_user({"inventory-management": True}, role="user")
-    assert "erp" in {s.name for s in skills}
-
-
-@pytest.mark.asyncio
-async def test_erp_skill_loads_for_vendor_only_user() -> None:
-    from ching_tech_os.skills import get_skill_manager
-
-    sm = get_skill_manager()
-    skills = await sm.get_skills_for_user({"vendor-management": True}, role="user")
-    assert "erp" in {s.name for s in skills}
+    names = {s.name for s in await sm.get_skills_for_user(permissions, role="user")}
+    assert "erp" not in names
+    assert "ct-erp" in names
 
 
 @pytest.mark.asyncio
