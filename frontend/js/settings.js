@@ -29,6 +29,7 @@ const SettingsApp = (function () {
     'knowledge-base': '知識庫',
     'linebot': 'Bot 管理',
     'settings': '系統設定',
+    'jinn-status': 'Jinn 工作狀態',
   };
 
   /**

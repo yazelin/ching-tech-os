@@ -222,6 +222,15 @@ BUILTIN_MODULES: dict[str, ModuleInfo] = {
         "permission_defaults": {"task-scheduler": False},
         "permission_display_names": {"task-scheduler": "排程管理"},
     },
+    "jinn-status": {
+        "id": "jinn-status",
+        "source": "builtin",
+        "routers": [{"module": ".api.jinn_status", "attr": "router"}],
+        "app_ids": ["jinn-status"],
+        "app_manifest": [
+            {"id": "jinn-status", "name": "Jinn 工作狀態", "icon": "mdi-robot-outline"},
+        ],
+    },
 }
 
 

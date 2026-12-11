@@ -1,0 +1,406 @@
+/* ==========================================================================
+   Jinn 工作狀態應用樣式
+   視窗可以拉得很窄，用 container query 依視窗寬度排版（不看螢幕寬度）
+   ========================================================================== */
+
+.jinn-status {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 12px 16px;
+  gap: 10px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+/* ── 工具列 ─────────────────────────────────────────────── */
+
+.jn-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.jn-updated {
+  color: var(--text-secondary);
+  font-size: 12px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jn-refresh-btn {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  flex-shrink: 0;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.jn-refresh-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-medium);
+}
+
+.jn-refresh-btn.is-loading .icon svg {
+  animation: jn-spin 1s linear infinite;
+}
+
+@keyframes jn-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── 頂端提示 ───────────────────────────────────────────── */
+
+.jn-banner {
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-surface);
+}
+
+.jn-banner[hidden] {
+  display: none;
+}
+
+.jn-banner-warning {
+  color: var(--color-warning);
+  border-color: var(--color-warning);
+  background: rgba(var(--color-warning-rgb), 0.12);
+}
+
+.jn-banner-error {
+  color: var(--color-error);
+  border-color: var(--color-error);
+  background: rgba(var(--color-error-rgb), 0.12);
+}
+
+/* ── 內容區 ─────────────────────────────────────────────── */
+
+.jn-content {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-right: 4px;
+}
+
+.jn-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jn-section-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.jn-section-title .icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.jn-section-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.jn-sub {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.jn-count {
+  margin-left: 6px;
+  padding: 0 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-surface-dark);
+}
+
+/* 等你處理：有事時整區加框強調 */
+.jn-section-attention.jn-prominent {
+  padding: 10px 12px;
+  border: 2px solid var(--color-warning);
+  border-radius: 8px;
+  background: rgba(var(--color-warning-rgb), 0.08);
+}
+
+.jn-section-attention.jn-prominent .jn-section-title {
+  color: var(--color-warning);
+  font-size: 16px;
+}
+
+.jn-section-attention.jn-prominent .jn-count {
+  color: var(--btn-text-on-primary);
+  background: var(--color-warning);
+}
+
+.jn-why {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* ── 卡片 ───────────────────────────────────────────────── */
+
+.jn-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  min-width: 0;
+}
+
+.jn-card.jn-waiting {
+  border-left: 3px solid var(--color-warning);
+}
+
+.jn-card-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.jn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.jn-meta:empty {
+  display: none;
+}
+
+.jn-link {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.jn-link:hover {
+  color: var(--color-primary-hover);
+}
+
+.jn-badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  background: var(--bg-surface-dark);
+}
+
+.jn-badge-warning {
+  color: var(--color-warning);
+  background: rgba(var(--color-warning-rgb), 0.15);
+}
+
+.jn-badge-info {
+  color: var(--color-primary);
+  background: rgba(var(--color-primary-rgb), 0.15);
+}
+
+.jn-error-text {
+  color: var(--color-error);
+  font-size: 12px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.jn-empty {
+  color: var(--text-muted);
+  font-size: 13px;
+  padding: 4px 0;
+}
+
+/* ── 服務、計時器列 ─────────────────────────────────────── */
+
+.jn-rows {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-light);
+  border-radius: 8px;
+  background: var(--bg-surface);
+}
+
+.jn-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.jn-row:last-child {
+  border-bottom: none;
+}
+
+.jn-row-main {
+  flex: 1 1 140px;
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.jn-row-side {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.jn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--text-muted);
+}
+
+.jn-dot-ok { background: var(--color-success); }
+.jn-dot-bad { background: var(--color-error); }
+.jn-dot-idle { background: var(--text-muted); }
+
+/* ── 待辦清單 ───────────────────────────────────────────── */
+
+.jn-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-surface-dark);
+  overflow: hidden;
+}
+
+.jn-progress-fill {
+  height: 100%;
+  background: var(--color-success);
+}
+
+.jn-items {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jn-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+
+.jn-item-state {
+  flex: 0 0 4.5em;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.jn-state-done .jn-item-state { color: var(--color-success); }
+.jn-state-running .jn-item-state { color: var(--color-primary); }
+
+.jn-item-title {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.jn-item-side {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* ── 小擎出錯紀錄 ───────────────────────────────────────── */
+
+.jn-problem {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.jn-problem:last-child {
+  border-bottom: none;
+}
+
+.jn-problem-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.jn-problem-calls {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* ── 警告摘要 ───────────────────────────────────────────── */
+
+.jn-digest {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 360px;
+  overflow: auto;
+  background: var(--md-pre-bg);
+  border: 1px solid var(--md-pre-border);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+
+/* ── 窄視窗 ─────────────────────────────────────────────── */
+
+@container (max-width: 420px) {
+  .jn-card,
+  .jn-row {
+    padding: 6px 8px;
+  }
+
+  .jn-refresh-btn span:not(.icon) {
+    display: none;
+  }
+
+  .jn-item-state {
+    flex-basis: auto;
+  }
+}

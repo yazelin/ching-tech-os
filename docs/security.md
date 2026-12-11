@@ -363,6 +363,7 @@ App 權限定義在 `services/permissions.py` 的 `DEFAULT_APP_PERMISSIONS`，
 | `agent-settings` | 關閉 | `POST` / `PUT` / `DELETE /api/ai/agents*`、`POST /api/ai/test` |
 | `terminal` | 關閉 | Socket.IO `terminal:create` |
 | `share-manager` | 關閉（issue #217） | `POST /api/share`（建立分享連結） |
+| `jinn-status` | 關閉 | `GET /api/jinn-status`（Jinn 工作狀態快照，含開發工單、人名與錯誤訊息，只開給需要的人） |
 | `nvr-viewer` | 開啟 | `GET /api/nvr/recording-status`、`GET /api/nvr/snapshot/{channel}`（`extends/nvr`，issue #261） |
 
 `prompt-editor` 與 `agent-settings` 預設關閉、由管理員逐人開放：`ai_prompts` 與 `ai_agents`

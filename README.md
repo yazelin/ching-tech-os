@@ -38,9 +38,19 @@ ChingTech OS 是擎添工業內部使用的整合式工作平台，以 Web 技�
 | 訊息中心 | 完成 | 系統訊息、登入記錄追蹤、未讀狀態管理 |
 | 使用者管理 | 完成 | CTOS 本地帳號管理、建立/編輯/重設密碼/停用/啟用/刪除使用者、清除密碼恢復 NAS 認證、功能權限設定 |
 | 系統設定 | 完成 | 亮色/暗色主題切換、Bot 憑證管理 |
+| Jinn 工作狀態 | 完成 | 唯讀顯示 Jinn 開發代理的工作狀態與待處理事項，每 30 秒更新；app 權限預設關閉，管理員逐人開放 |
 | AI Skills | 完成 | base/file-manager（script-first）、影片/音訊下載（media-downloader）、逐字稿轉錄（media-transcription）、Hub 安裝（ClawHub/SkillHub）、Skill script fallback 策略、背景研究（research-skill + Brave Search） |
 
 ## 近期架構更新（2026-03）
+
+### 2026-12
+
+- **Jinn 工作狀態（`jinn-status`）**：新桌面 app，唯讀顯示 Jinn（開發代理）的工作狀態：等你處理的事、
+  正在做的工作、服務與計時器、待辦清單進度、Jinn 工單、ct-erp 開發票、小擎狀態與最新警告摘要。
+  資料來源是同一台主機上 jinn-agent 每分鐘寫出的 JSON 快照，路徑由 `JINN_STATUS_FILE` 設定（預設
+  `~/jinn/status/status.json`）；`GET /api/jinn-status` 回 `{data, ageSeconds, stale}`，超過 5 分鐘沒更新
+  標為過期，檔案不存在、不是 JSON 物件或超過 2 MB 回 503。內容含開發工單、人名與錯誤訊息，app 權限
+  **預設關閉**，由管理員在「系統設定 → 使用者管理 → 設定權限」逐人開放（管理員本來就全通）。
 
 ### 2026-09
 
@@ -178,6 +188,7 @@ cp .env.example .env
 
 常用可選環境變數：
 - `ENABLED_MODULES` - 啟用模組清單（`*` 全開，或如 `core,knowledge-base,file-manager`）
+- `JINN_STATUS_FILE` - Jinn 工作狀態快照檔路徑（預設 `~/jinn/status/status.json`）
 - `SKILLHUB_ENABLED` - 啟用 SkillHub 來源（`true`/`false`）
 
 ### 啟動服務
