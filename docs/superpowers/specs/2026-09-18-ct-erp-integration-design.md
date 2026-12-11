@@ -1,5 +1,8 @@
 # CTOS 接上 ct_erp（取代 ERPNext）設計
 
+> **已作廢（2026-12-11）**：改成每人綁自己的 ct-erp 帳號、LINE／Telegram 的 ERP 問題轉問 ct-erp 的小擎，
+> 見 `2026-12-11-jinn-ct-erp-link-design.md`。這份用共用 AI_agent 帳號包 61 個 ERP 操作的做法不實作。
+
 日期：2026-09-18
 狀態：設計完成，等實作計劃
 推翻：`2026-09-12-ai-native-erp-design.md`（CTOS 自建類 ERP 模組）

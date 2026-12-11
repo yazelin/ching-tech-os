@@ -436,4 +436,6 @@ def test_tools_require_bound_user_registry() -> None:
         "generate_md2ppt",
         "generate_md2doc",
         "run_skill_script",
+        # 2026-12-11：用提問者本人綁的 ct-erp token 轉問，沒有 CTOS 帳號就不能問
+        "ask_ct_erp",
     }

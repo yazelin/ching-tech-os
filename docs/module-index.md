@@ -206,7 +206,9 @@ services/task_scheduler.py ← 動態排程（DB 定義 + APScheduler 註冊 + �
 | `services/erp_parties.py` | 往來對象（主檔／聯絡人／地址／合併／摘要），路由在 `api/erp.py` |
 | `services/erp_inventory.py` | 物料、倉庫與庫存（movement 累計 balances、調撥、負庫存防呆） |
 | `services/erp_purchasing.py` | 採購單（`PO-YYYYMM-NNN` 產生、收貨入庫、取消、文件擷取輔助） |
-| `services/mcp/erp_tools.py` | 往來與物料的 23 支 MCP 工具（主要介面） |
+| `services/mcp/erp_tools.py` | 往來與物料的 23 支 MCP 工具（2026-12-11 起對 AI 停用，見 `permissions.DEPRECATED_TOOLS`） |
+| `services/ct_erp.py` | ct-erp 帳號綁定（換 ctos token、加密存 `ct_erp_links`）與轉問 ct-erp 小擎（SSE），路由在 `api/ct_erp.py` |
+| `services/mcp/ct_erp_tools.py` | `ask_ct_erp`：ERP／專案問題轉問 ct-erp（只認伺服器注入的身分、群組不答） |
 | `utils/crypto.py` | 加密工具 |
 
 ---

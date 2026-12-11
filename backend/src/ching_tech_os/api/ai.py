@@ -135,7 +135,10 @@ def register_events(sio: AsyncServer):
         # `services/claude_agent.py`／`codex_agent.py`），工具端的
         # `resolve_ctos_user_id()` 只認這個值。session 沒有 user_id 時傳 None
         # （不硬造身分）——不過上面取對話那一關已經先擋掉了。
-        # bot 專屬的 `CTOS_BOT_PLATFORM`／群組 id 不屬於網頁聊天，不帶 extra_mcp_env。
+        # bot 專屬的 `CTOS_BOT_PLATFORM`／群組 id 不屬於網頁聊天，只帶允許 ask_ct_erp
+        # 的旗標（網頁聊天只有本人看得到，規格 2026-12-11-jinn-ct-erp-link-design）。
+        from ..services.mcp import ct_erp_allowed_env
+
         response = await call_ai(
             prompt=message,
             model=model,
@@ -146,6 +149,7 @@ def register_events(sio: AsyncServer):
             routing_context=RoutingContext(
                 context_type="web-chat", agent_name=agent_name
             ),
+            extra_mcp_env=ct_erp_allowed_env(),
         )
 
         # 計算耗時

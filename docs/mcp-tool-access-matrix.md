@@ -45,11 +45,12 @@
   `line_group_id`／`line_user_id` 但還沒接上注入，模型帶進來的值會被採用（殘留風險，
   見下方「已知缺口」）；`無` ＝ 工具不帶身分。
 
-共 74 支工具：未綁定可呼叫 17 支、寫入類 45 支。
+共 75 支工具：未綁定可呼叫 17 支、寫入類 45 支。
 
 | 工具 | 模組 | App 權限 | 未綁定可呼叫 | 寫入 | 身分來源 |
 |------|------|----------|--------------|------|----------|
 | `codex_image_tool` | `codex_image_tools` | `file-manager`（檔案管理） | 否（需綁定） | 是 | `ctos_user_id` |
+| `ask_ct_erp` | `ct_erp_tools` | —（無需權限） | 否（工具自檢） | 否 | `ctos_user_id` ＋ bot 身分（注入） |
 | `add_party_address` | `erp_tools` | `vendor-management`（廠商管理） | 否（需綁定） | 是 | `ctos_user_id` |
 | `add_party_contact` | `erp_tools` | `vendor-management`（廠商管理） | 否（需綁定） | 是 | `ctos_user_id` |
 | `adjust_stock` | `erp_tools` | `inventory-management`（物料管理） | 否（需綁定） | 是 | `ctos_user_id` |

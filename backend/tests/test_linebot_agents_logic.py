@@ -85,14 +85,12 @@ class TestGenerateToolsPrompt:
         assert "mcp__erpnext__get_stock_balance" in prompt
 
     @pytest.mark.asyncio
-    async def test_erp_module_tools_present_for_inventory_permission(self):
-        """PR 7 之後的期望行為：只有 inventory-management 也要拿到新模組的工具說明
-
-        （skills/erp 的 requires_app 是 [vendor-management, inventory-management]）
-        """
+    async def test_erp_questions_go_to_ct_erp(self):
+        """2026-12-11 起 skills/erp 停用，ERP 問題由 ct-erp skill 的 ask_ct_erp 接手"""
         prompt = await generate_tools_prompt({"inventory-management": True})
+        assert "ask_ct_erp" in prompt
         for tool in ("find_item", "get_stock", "create_purchase_order", "find_party"):
-            assert tool in prompt
+            assert tool not in prompt
 
     @pytest.mark.asyncio
     async def test_disabled_permission(self):

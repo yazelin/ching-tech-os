@@ -286,11 +286,28 @@ async def resolve_conversation_scope(
     return resolved_group, resolved_user, None
 
 
+# 允許 ask_ct_erp 的旗標（規格 2026-12-11-jinn-ct-erp-link-design）。ask_ct_erp 用提問者
+# 本人綁的 ct-erp 權限查，只有「回答只會被提問者本人看到」的路徑才注入：bot 一對一私訊、
+# 網頁聊天。群組、LINE 多人聊天室（room）、排程任務都不注入，工具沒看到就拒絕。
+CT_ERP_ALLOWED_ENV = "CTOS_CT_ERP_ALLOWED"
+
+
+def ct_erp_allowed_env() -> dict[str, str]:
+    """網頁聊天用：只有允許旗標，沒有 bot 身分。"""
+    return {CT_ERP_ALLOWED_ENV: "1"}
+
+
+def is_ct_erp_allowed() -> bool:
+    """這條連線有沒有被注入允許 ask_ct_erp 的旗標。"""
+    return os.environ.get(CT_ERP_ALLOWED_ENV) == "1"
+
+
 def build_bot_mcp_env(
     line_group_id=None,
     line_user_id=None,
     agent_id=None,
     platform=None,
+    private_chat: bool = False,
 ) -> dict[str, str]:
     """組 bot 對話要注入 MCP 子行程的身分環境變數（issue #204）。
 
@@ -303,6 +320,8 @@ def build_bot_mcp_env(
         agent_id: 這次對話使用的 Agent ID（語音設定用）
         platform: 這次對話的平台（`line`／`telegram`）。`send_nas_file` 用它判斷
             模型帶的 `telegram_chat_id` 算不算數——LINE 對話裡不算（issue #210 review）。
+        private_chat: 回答只有提問者本人看得到（一對一私訊）。True 且不是群組才注入
+            `CTOS_CT_ERP_ALLOWED`；LINE 多人聊天室（room）沒有 group_id，呼叫端要傳 False。
 
     Returns:
         要附加到 ching-tech-os MCP server 的環境變數
@@ -318,6 +337,8 @@ def build_bot_mcp_env(
         env["CTOS_BOT_USER_ID"] = str(line_user_id)
     if agent_id:
         env["CTOS_AGENT_ID"] = str(agent_id)
+    if private_chat and not line_group_id:
+        env.update(ct_erp_allowed_env())
     return env
 
 
@@ -522,6 +543,8 @@ async def get_mcp_tool_names(exclude_group_only: bool = False) -> list[str]:
     Returns:
         工具名稱列表，可用於 Claude API 的 tools 參數
     """
+    from ..permissions import is_tool_deprecated
+
     # 群組專用工具
     group_only_tools = {"summarize_chat"}
 
@@ -530,6 +553,9 @@ async def get_mcp_tool_names(exclude_group_only: bool = False) -> list[str]:
 
     for tool in tools:
         if exclude_group_only and tool.name in group_only_tools:
+            continue
+        # 已停用的工具（ERP／專案改問 ct-erp）不列給 bot
+        if is_tool_deprecated(tool.name)[0]:
             continue
         tool_names.append(f"mcp__ching-tech-os__{tool.name}")
 

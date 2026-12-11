@@ -446,6 +446,9 @@ async def process_message_event(event: MessageEvent) -> None:
             reply_token=event.reply_token,
             quoted_message_id=quoted_message_id,
             force_trigger=voice_auto_trigger if is_voice_origin else False,
+            # 多人聊天室（room）沒有 group_id：照舊走個人流程，但回答大家都看得到，
+            # ask_ct_erp 這類只給本人看的工具不能開
+            is_room=getattr(source, "type", None) == "room" or bool(getattr(source, "room_id", None)),
         )
 
 

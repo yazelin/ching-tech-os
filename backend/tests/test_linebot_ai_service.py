@@ -576,6 +576,7 @@ async def test_process_message_with_ai_success_push_fallback_and_quote_text(monk
     env = linebot_ai.call_ai.await_args.kwargs["extra_mcp_env"]
     assert env["CTOS_BOT_USER_ID"] == "U1"
     assert env["CTOS_BOT_GROUP_ID"] == env["CTOS_GROUP_ID"]
+    assert "CTOS_CT_ERP_ALLOWED" not in env
 
 
 @pytest.mark.asyncio
@@ -916,3 +917,29 @@ async def test_research_intent_routes_with_research_context(
     )
     routing_context = call_ai_mock.await_args.kwargs["routing_context"]
     assert routing_context.context_type == "research"
+
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("is_room, allowed", [(False, True), (True, False)])
+async def test_process_message_with_ai_ct_erp_flag_only_in_one_to_one_chat(
+    monkeypatch: pytest.MonkeyPatch, is_room: bool, allowed: bool
+) -> None:
+    """一對一私訊才注入 CTOS_CT_ERP_ALLOWED；LINE 多人聊天室（room）沒有 group_id 也不注入"""
+    _patch_process_base(monkeypatch)
+    monkeypatch.setattr(linebot_ai, "get_message_content_by_line_message_id", AsyncMock(return_value=None))
+    monkeypatch.setattr(linebot_ai, "call_ai", AsyncMock(return_value=_mock_claude_response(success=True, message="好")))
+    monkeypatch.setattr(linebot_ai, "parse_ai_response", lambda text: (text, [], []))
+    monkeypatch.setattr(linebot_ai, "send_ai_response", AsyncMock(return_value=["mid"]))
+
+    await linebot_ai.process_message_with_ai(
+        message_uuid=uuid4(),
+        content="這個月採購單有幾張",
+        line_group_id=None,
+        line_user_id="U1",
+        reply_token="r1",
+        is_room=is_room,
+    )
+
+    env = linebot_ai.call_ai.await_args.kwargs["extra_mcp_env"]
+    assert ("CTOS_CT_ERP_ALLOWED" in env) is allowed

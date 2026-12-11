@@ -61,13 +61,14 @@ backend/src/ching_tech_os/
     └── mcp/                    # MCP 工具模組（模組化架構）
         ├── __init__.py               # 模組入口：載入 core 工具、條件載入其他模組
         ├── server.py                 # FastMCP 實例、共用輔助函數、工具存取介面
+        ├── ct_erp_tools.py           # ask_ct_erp：ERP／專案問題轉問 ct-erp 的小擎
         ├── knowledge_tools.py        # 知識庫工具（搜尋、新增、附件等）
         ├── media_tools.py            # 媒體工具（下載網路圖片/檔案、PDF 轉圖片）
         ├── memory_tools.py           # 自訂記憶工具（core，永遠載入）
         ├── message_tools.py          # 訊息相關工具（core，永遠載入）
         ├── nas_tools.py              # NAS 檔案工具（搜尋、讀取、發送、圖書館）
         ├── presentation_tools.py     # 簡報/文件生成、列印工具
-        ├── project_tools.py          # 專案模組工具（專案、里程碑、任務、成員）
+        ├── project_tools.py          # 專案模組工具（2026-12-11 起對 AI 停用，改問 ct-erp）
         ├── scheduler_tools.py        # 排程管理工具
         ├── share_tools.py            # 分享連結工具
         ├── skill_script_tools.py     # AI Skills 腳本執行
@@ -305,7 +306,29 @@ result = await execute_tool("generate_md2doc", {
 > - 支援更豐富的排版功能（圖表、雙欄、動畫等）
 > - 可匯出為多種格式（PPTX、Word、PDF）
 
+### ERP 與專案：轉問 ct-erp（ct_erp_tools.py）
+
+規格：`docs/superpowers/specs/2026-12-11-jinn-ct-erp-link-design.md`。
+
+| 工具 | 說明 | 參數 |
+|------|------|------|
+| `ask_ct_erp` | 把使用者的問題轉給 ct-erp 的小擎，用提問者本人在 ct-erp 的權限回答；回傳開頭標明「以下是 ct-erp 小擎查到的結果」 | `question`（必填）, `ctos_user_id`（系統帶入，模型給的不採用） |
+
+- 身分只認伺服器注入的 `CTOS_USER_ID`，沒有注入就回綁定 CTOS 的提示（`TOOLS_REQUIRE_BOUND_USER`）；
+  `resolve_ctos_user_id()` 那種「沒注入就用參數」的退路在這支不適用。
+- 群組（有 `CTOS_BOT_GROUP_ID`／`CTOS_GROUP_ID`）一律回「ERP 的資料只在私訊回答，請私訊我。」，不打 ct-erp。
+- 只有注入 `CTOS_CT_ERP_ALLOWED=1` 的連線能用（`build_bot_mcp_env(private_chat=True)` 的一對一私訊、
+  網頁聊天的 `ct_erp_allowed_env()`）。LINE 多人聊天室（room）回請私訊；排程任務沒有旗標，一律拒絕。
+- 沒綁 ct-erp → 請他到 CTOS 系統設定綁；ct-erp 回 401 或過期 → 刪本地綁定（只刪 token 沒換過的那列）
+  並請他重綁；token 解不開 → 不刪、記錯誤 log、請他通知管理員；逾時或連不上 →
+  「ct-erp 的小擎現在沒回應」，不重試。同一個人 30 分鐘內續問沿用 ct-erp 那邊同一個對話。
+- 綁定在網頁做（系統設定 →「ct-erp 帳號」，API `/api/ct-erp/link`），CTOS 只存加密後的 ct-erp token。
+
 ### 專案模組（project_tools.py）
+
+> **2026-12-11 起對 AI 停用**：專案資料以 ct-erp 為準，這九支不再列給 bot，模型硬叫會回
+> `permissions.CT_ERP_RETIRED_TOOL_MESSAGE`（請改用 `ask_ct_erp`）；`skills/project` 也不再載入。
+> 程式碼先留，下一步連表一起刪。
 
 規格：`docs/superpowers/specs/2026-09-11-project-module-design.md`。
 資料表見 migration 028，service 在 `services/project.py`，REST 在 `api/project.py`。
@@ -348,6 +371,9 @@ result = await execute_tool("generate_md2doc", {
    `{"ok": false, "error": "沒有可更新的欄位（欄位名稱可能拼錯）"}`，不會假裝更新成功。
 
 ### 往來與物料（erp_tools.py）
+
+> **2026-12-11 起對 AI 停用**：往來對象、物料、庫存、採購以 ct-erp 為準，這一組工具不再列給 bot，
+> 模型硬叫會回 `permissions.CT_ERP_RETIRED_TOOL_MESSAGE`；`skills/erp` 也不再載入。改用 `ask_ct_erp`。
 
 > 這一組取代了原本的 ERPNext MCP 工具（`mcp__erpnext__*`，`extends/erpnext`）。
 > Bot prompt、`skills/erp`、`skills/project`、ctos CLI 的 `erp` 子命令與舊桌面

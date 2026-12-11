@@ -222,6 +222,13 @@ BUILTIN_MODULES: dict[str, ModuleInfo] = {
         "permission_defaults": {"task-scheduler": False},
         "permission_display_names": {"task-scheduler": "排程管理"},
     },
+    "ct-erp": {
+        "id": "ct-erp",
+        "source": "builtin",
+        # 綁定 API（系統設定 app 的「ct-erp 帳號」區塊用）＋ ask_ct_erp 工具；沒有自己的桌面 app
+        "routers": [{"module": ".api.ct_erp", "attr": "router"}],
+        "mcp_module": ".services.mcp.ct_erp_tools",
+    },
     "jinn-status": {
         "id": "jinn-status",
         "source": "builtin",

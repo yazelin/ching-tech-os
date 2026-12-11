@@ -2,6 +2,10 @@
 
 PR 7（`test_erp_bot_switch.py`）把專案段落改成「請到新前端」，這一支確認它再
 換成 `services/mcp/project_tools.py` 的工具指引，且 033 可逆。
+
+2026-12-11 起（migration 035）專案改問 ct-erp：程式碼 prompt 不再列專案工具、
+`skills/project` 停用。這裡關於程式碼 prompt 與 skill 載入的檢查改成新的期望；
+migration 033 本身的測試不變。
 """
 
 from __future__ import annotations
@@ -64,10 +68,11 @@ def _load_migration_032():
 @pytest.mark.parametrize(
     "prompt_name", ["LINEBOT_PERSONAL_PROMPT", "LINEBOT_GROUP_PROMPT"]
 )
-def test_code_prompt_has_project_tools(prompt_name: str) -> None:
+def test_code_prompt_no_longer_lists_project_tools(prompt_name: str) -> None:
+    """migration 035 之後：專案改問 ct-erp，空表工具不再出現在 prompt"""
     prompt = getattr(linebot_agents, prompt_name)
     for tool in PROJECT_TOOLS:
-        assert tool in prompt, f"{prompt_name} 缺少工具 {tool}"
+        assert tool not in prompt, f"{prompt_name} 仍列出 {tool}"
 
 
 @pytest.mark.parametrize(
@@ -79,20 +84,10 @@ def test_code_prompt_drops_no_tool_wording(prompt_name: str) -> None:
         assert marker not in prompt, f"{prompt_name} 仍寫著「{marker}」"
 
 
-@pytest.mark.parametrize(
-    "prompt_name", ["LINEBOT_PERSONAL_PROMPT", "LINEBOT_GROUP_PROMPT"]
-)
-def test_code_prompt_keeps_web_for_creating_projects(prompt_name: str) -> None:
-    """建立專案不開放給 bot，這條路要留在 prompt 裡"""
-    prompt = getattr(linebot_agents, prompt_name)
-    assert "os.ching-tech.com/projects" in prompt
-    assert "開新專案" in prompt or "建立專案不開放給 bot" in prompt
-
-
-def test_code_prompt_states_member_rule() -> None:
+def test_code_prompt_sends_project_questions_to_ct_erp() -> None:
     prompt = linebot_agents.LINEBOT_PERSONAL_PROMPT
-    assert "只有專案成員能編輯" in prompt
-    assert "候選" in prompt
+    assert "專案管理的資料以 ct-erp 為準" in prompt
+    assert "ask_ct_erp" in prompt
 
 
 # ============================================================
@@ -125,21 +120,15 @@ def test_migration_033_new_sections_cover_tools() -> None:
         assert marker not in joined
 
 
-def test_migration_033_new_sections_match_linebot_agents_verbatim() -> None:
-    """migration 的新段落要和 linebot_agents.py 的對應段落逐字相等
+def test_migration_033_new_sections_chain_into_migration_035() -> None:
+    """033 換上去的段落要是 035 認得的舊段落（原本比對 linebot_agents.py，035 之後改比對鏈）"""
+    from tests.test_jinn_persona_prompts import load_migration
 
-    兩份文字是分開維護的（migration 必須自足），這條擋的是只改一邊。
-    """
     module = _load_migration_033()
-    prompts = {
-        module.PERSONAL: linebot_agents.LINEBOT_PERSONAL_PROMPT,
-        module.GROUP: linebot_agents.LINEBOT_GROUP_PROMPT,
-    }
-    for prompt_name, names in module.PROMPT_SECTIONS.items():
-        for name in names:
-            assert module.SECTIONS[name][1] in prompts[prompt_name], (
-                f"{name} 的新段落和 linebot_agents.py 的 {prompt_name} 對不起來"
-            )
+    final = load_migration()
+    old_035 = "\n".join(old for old, _new in final.SECTIONS.values())
+    for name, (_old, new) in module.SECTIONS.items():
+        assert new in old_035, f"{name} 的新段落沒有被 035 涵蓋"
 
 
 def test_migration_033_rewrite_replaces_and_reports_missing() -> None:
@@ -309,12 +298,13 @@ def test_script_mcp_matrix_marks_project_as_mcp_only() -> None:
 
 
 @pytest.mark.asyncio
-async def test_project_skill_loads_for_project_user() -> None:
+async def test_project_skill_is_retired() -> None:
+    """2026-12-11 起 skills/project 停用（檔案還在），有權限的人也拿不到"""
     from ching_tech_os.skills import get_skill_manager
 
     sm = get_skill_manager()
     skills = await sm.get_skills_for_user({"project-management": True}, role="user")
-    assert "project" in {s.name for s in skills}
+    assert "project" not in {s.name for s in skills}
 
 
 # ============================================================
