@@ -53,6 +53,7 @@ const INDEX_CSS = [
   'css/share-dialog.css',
   'css/share-manager.css',
   'css/memory-manager.css',
+  'css/jinn-status.css',
   'css/notification.css',
   'css/taskbar.css',
   'css/command-palette.css',

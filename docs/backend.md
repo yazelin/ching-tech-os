@@ -566,6 +566,7 @@ skill script 用 framework 注入的 `ctos_user_id`。取不到的一律留 NULL
 | `terminal` | Web 終端機 | |
 | `code-editor` | 程式碼編輯器 | |
 | `task-scheduler` | 任務排程 | |
+| `jinn-status` | Jinn 工作狀態（`GET /api/jinn-status`） | 讀 `JINN_STATUS_FILE`；app 權限預設關閉 |
 | `his-integration` | HIS 整合 | 需搭配 extends/his |
 | `ct-his` | 展望 HIS 叫號 | 需搭配 extends/his |
 | `printer` | 列印功能 | 需搭配 extends/printer |

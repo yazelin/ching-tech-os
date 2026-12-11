@@ -179,6 +179,8 @@ DEFAULT_APP_PERMISSIONS: dict[str, bool] = {
     "md2doc": True,
     "printer": True,
     "settings": True,
+    # Jinn 工作狀態含公司開發內部資訊（工單、人名、錯誤訊息），只給亞澤看，預設關閉，由管理員逐人開放
+    "jinn-status": False,
 }
 
 # ============================================================
@@ -417,6 +419,7 @@ APP_DISPLAY_NAMES: dict[str, str] = {
     "md2doc": "文件生成",
     "printer": "列印",
     "settings": "系統設定",
+    "jinn-status": "Jinn 工作狀態",
 }
 
 

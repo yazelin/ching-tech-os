@@ -21,7 +21,8 @@ const DesktopModule = (function() {
     { id: 'share-manager', name: '分享管理', icon: 'mdi-share-variant' },
     { id: 'settings', name: '系統設定', icon: 'mdi-cog' },
     { id: 'md2ppt', name: 'md2ppt', icon: 'file-powerpoint' },
-    { id: 'md2doc', name: 'md2doc', icon: 'file-word' }
+    { id: 'md2doc', name: 'md2doc', icon: 'file-word' },
+    { id: 'jinn-status', name: 'Jinn 工作狀態', icon: 'mdi-robot-outline' }
   ];
   let applications = [...fallbackApplications];
 
@@ -43,6 +44,7 @@ const DesktopModule = (function() {
     'linebot':        { src: './js/linebot.js',        globalName: 'LineBotApp' },
     'task-scheduler': { src: './js/task-scheduler.js', globalName: 'TaskSchedulerApp' },
     'voice':          { src: './js/voice-app.js',     globalName: 'VoiceApp' },
+    'jinn-status':    { src: './js/jinn-status.js',    globalName: 'JinnStatusApp' },
   };
   let appLoaders = { ...fallbackAppLoaders };
 

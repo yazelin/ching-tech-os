@@ -152,6 +152,12 @@ services/share.py          ← 分享邏輯（772 行）
 models/share.py            ← ShareLink 資料模型
 ```
 
+### Jinn 工作狀態
+
+```
+api/jinn_status.py         ← GET /api/jinn-status：讀 JINN_STATUS_FILE 快照，回 {data, ageSeconds, stale}
+```
+
 ### Skills（技能系統）
 
 ```
@@ -248,6 +254,7 @@ services/task_scheduler.py ← 動態排程（DB 定義 + APScheduler 註冊 + �
 | `js/message-center.js` | 訊息中心 | `/api/messages/*` |
 | `js/share-manager.js` | 分享管理 | `/api/share/*` |
 | `js/memory-manager.js` | 記憶管理 | `/api/bot/memories/*` |
+| `js/jinn-status.js` | Jinn 工作狀態（唯讀，每 30 秒更新） | `/api/jinn-status` |
 | `js/terminal.js` | 終端機 | WebSocket（xterm.js） |
 | `js/code-editor.js` | 程式編輯器 | iframe → code-server |
 
@@ -292,6 +299,7 @@ services/task_scheduler.py ← 動態排程（DB 定義 + APScheduler 註冊 + �
 | `css/share-manager.css` | 分享管理 |
 | `css/share-dialog.css` | 分享對話框 |
 | `css/memory-manager.css` | 記憶管理 |
+| `css/jinn-status.css` | Jinn 工作狀態 |
 | `css/terminal.css` | 終端機 |
 | `css/code-editor.css` | 程式編輯器 |
 | `css/prompt-editor.css` | Prompt 編輯器 |

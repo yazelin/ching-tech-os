@@ -337,6 +337,9 @@ class Settings:
     )
     # 啟用模組清單（* = 全部啟用）
     enabled_modules: str = _get_env("ENABLED_MODULES", "*")
+    # Jinn 工作狀態快照（jinn-agent host/status-feed.mjs 每分鐘寫一次），
+    # 讀取時才 expanduser，讓 .env 裡寫 ~ 開頭的路徑也能用
+    jinn_status_file: str = _get_env("JINN_STATUS_FILE", "~/jinn/status/status.json")
     # Brave Search API（金鑰留空時 research-skill 會 fallback 到既有 provider）
     brave_search_api_key: str = _get_env("BRAVE_SEARCH_API_KEY", "")
     # research-skill 背景 Claude 預設模型（建議 claude-opus）
