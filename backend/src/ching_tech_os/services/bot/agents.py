@@ -516,7 +516,7 @@ async def get_tools_for_user(
     """根據使用者權限動態產生外部 MCP 工具白名單
 
     優先從 SkillManager 載入，失敗時 fallback 到硬編碼列表。
-    回傳的是「外部 MCP 工具」（如 nanobanana、printer、erpnext）和
+    回傳的是「外部 MCP 工具」（如 nanobanana、printer）和
     特殊工具（如 Read），不包含 ching-tech-os 內建 MCP 工具。
 
     Args:

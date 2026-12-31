@@ -10,6 +10,8 @@
 
 """
 
+from pathlib import Path
+
 import pytest
 
 from ching_tech_os.services.linebot_agents import (
@@ -17,17 +19,6 @@ from ching_tech_os.services.linebot_agents import (
     generate_usage_tips_prompt,
     AGENT_LINEBOT_PERSONAL,
     AGENT_LINEBOT_GROUP,
-)
-
-
-# PR 7（bot 切到往來與物料模組）之後，下面三條釘住的是「現況」不是「期望」：
-# extends/erpnext/skills/{project-mgmt,inventory} 還在 submodule 裡，SkillManager
-# 掃 extends/*/skills/* 時不看 ENABLED_MODULES，所以動態工具 prompt 仍然會出現
-# mcp__erpnext__*。PR 8 移除那個 submodule 之後這三條會翻掉——用 xfail(strict=False)
-# 標起來，翻掉時不會擋 CI，也不會有人誤以為 ERPNext 是期望行為。
-_ERPNEXT_RESIDUE = pytest.mark.xfail(
-    strict=False,
-    reason="PR 8 移除 extends/erpnext 後翻掉；這裡釘的是殘留現況，不是期望行為",
 )
 
 
@@ -43,13 +34,12 @@ class TestGenerateToolsPrompt:
         # 不應包含專案管理工具
         assert "query_project" not in prompt
 
-    @_ERPNEXT_RESIDUE
     @pytest.mark.asyncio
     async def test_project_management_permission(self):
-        """有專案管理權限：目前仍拿到 extends/erpnext 的 project-mgmt skill"""
+        """專案問題由 ct-erp skill 接手，不再出現 ERPNext"""
         prompt = await generate_tools_prompt({"project-management": True})
-        assert "mcp__erpnext__list_documents" in prompt
-        assert "Project" in prompt
+        assert "ask_ct_erp" in prompt
+        assert "erpnext" not in prompt.lower()
 
     @pytest.mark.asyncio
     async def test_knowledge_base_permission(self):
@@ -57,12 +47,12 @@ class TestGenerateToolsPrompt:
         prompt = await generate_tools_prompt({"knowledge-base": True})
         assert "search_knowledge" in prompt
 
-    @_ERPNEXT_RESIDUE
     @pytest.mark.asyncio
     async def test_inventory_permission(self):
-        """有庫存管理權限：目前仍拿到 extends/erpnext 的 inventory skill"""
+        """庫存問題由 ct-erp skill 接手，不再出現 ERPNext"""
         prompt = await generate_tools_prompt({"inventory-management": True})
-        assert "mcp__erpnext__get_stock_balance" in prompt
+        assert "ask_ct_erp" in prompt
+        assert "erpnext" not in prompt.lower()
 
     @pytest.mark.asyncio
     async def test_file_manager_permission(self):
@@ -70,19 +60,17 @@ class TestGenerateToolsPrompt:
         prompt = await generate_tools_prompt({"file-manager": True})
         assert "search_nas_files" in prompt
 
-    @_ERPNEXT_RESIDUE
     @pytest.mark.asyncio
     async def test_multiple_permissions(self):
-        """多個權限同時啟用（其中兩條 assert 釘的是 ERPNext 殘留）"""
+        """多個權限同時啟用"""
         perms = {
             "project-management": True,
             "knowledge-base": True,
             "inventory-management": True,
         }
         prompt = await generate_tools_prompt(perms)
-        assert "mcp__erpnext__list_documents" in prompt
+        assert "ask_ct_erp" in prompt
         assert "search_knowledge" in prompt
-        assert "mcp__erpnext__get_stock_balance" in prompt
 
     @pytest.mark.asyncio
     async def test_erp_questions_go_to_ct_erp(self):
@@ -97,6 +85,60 @@ class TestGenerateToolsPrompt:
         """權限設為 False"""
         prompt = await generate_tools_prompt({"project-management": False})
         assert "query_project" not in prompt
+
+
+class TestErpnextRemoved:
+    """ERPNext 已停用：權限全開也不能再拿到它的說明、工具或 MCP server。
+
+    2026-12-31 bot 被問品項價格時，仍照 extends/erpnext 的說明先查 ERPNext，
+    失敗後才改問 ct-erp。
+    """
+
+    @pytest.mark.asyncio
+    async def test_full_permissions_have_no_erpnext(self):
+        from ching_tech_os.services.bot.agents import get_tools_for_user
+        from ching_tech_os.services.permissions import get_full_permissions
+        from ching_tech_os.skills import get_skill_manager
+
+        apps = {**get_full_permissions()["apps"], "vendor-management": True}
+        prompt = await generate_tools_prompt(apps)
+        tools = await get_tools_for_user(apps, role="admin")
+        servers = await get_skill_manager().get_required_mcp_servers(apps, role="admin")
+
+        assert "erpnext" not in prompt.lower()
+        assert [t for t in tools if "erpnext" in t.lower()] == []
+        assert "erpnext" not in servers
+        assert "ask_ct_erp" in prompt
+
+    @pytest.mark.asyncio
+    async def test_leftover_erpnext_folder_is_not_loaded(self, tmp_path, monkeypatch):
+        """git pull 移除 submodule 後，部署機的資料夾會留著；留著也不能載入"""
+        from ching_tech_os.config import settings
+        from ching_tech_os.skills import SkillManager
+
+        for name in ("inventory", "project-mgmt", "vendor"):
+            skill_dir = tmp_path / "erpnext" / "skills" / name
+            skill_dir.mkdir(parents=True)
+            (skill_dir / "SKILL.md").write_text(
+                f"---\nname: {name}\ndescription: x\n"
+                "allowed-tools: mcp__erpnext__get_document\n---\n使用 ERPNext\n",
+                encoding="utf-8",
+            )
+        monkeypatch.setattr(settings, "extends_dir", str(tmp_path))
+        names = {s.name for s in await SkillManager().get_all_skills()}
+        assert not names & {"inventory", "project-mgmt", "vendor"}
+        assert "ct-erp" in names
+
+    def test_extends_do_not_register_erpnext(self, monkeypatch):
+        from ching_tech_os.services import claude_agent
+
+        monkeypatch.setattr(claude_agent, "_extends_mcp_servers", None)
+        assert "erpnext" not in claude_agent._load_extends_mcp_servers()
+
+    def test_repo_has_no_erpnext_submodule(self):
+        repo = Path(__file__).resolve().parents[2]
+        assert "erpnext" not in (repo / ".gitmodules").read_text(encoding="utf-8")
+        assert "erpnext" not in (repo / ".mcp.json.example").read_text(encoding="utf-8")
 
 
 class TestGenerateUsageTipsPrompt:

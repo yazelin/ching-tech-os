@@ -27,7 +27,11 @@ SKILLS_DIR = Path(__file__).parent
 # - erp、project：2026-12-11 起 ERP 與專案的資料以 ct-erp 為準，改由 ct-erp skill 的
 #   ask_ct_erp 轉問（規格 docs/superpowers/specs/2026-12-11-jinn-ct-erp-link-design.md）。
 #   這兩個 skill 查的是 CTOS 自己那幾張空表；檔案先留，下一步連表一起刪。
-RETIRED_SKILLS: frozenset[str] = frozenset({"erp", "project"})
+# - inventory、project-mgmt、vendor：已移除的 extends/erpnext 帶的三個 skill（ERPNext 停用）。
+#   git pull 移除 submodule 時部署機的資料夾會留著，列在這裡避免殘留資料夾又被載入。
+RETIRED_SKILLS: frozenset[str] = frozenset(
+    {"erp", "project", "inventory", "project-mgmt", "vendor"}
+)
 
 
 def _parse_skill_md(text: str, skill_name: str = "") -> tuple[dict, str]:

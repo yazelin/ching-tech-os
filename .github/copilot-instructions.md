@@ -88,7 +88,7 @@
 - 新工具應放在 `backend/src/ching_tech_os/services/mcp/`（`services/mcp_server.py` 僅相容層）。
 - MCP 工具若要查 DB，先呼叫 `await ensure_db_connection()`。
 - 有權限需求的工具，使用 `check_mcp_tool_permission(...)`。
-- MCP 連線設定在 `.mcp.json`（範例在 `.mcp.json.example`）；目前包含 `ching-tech-os`、`erpnext`、`nanobanana`、`playwright`。
+- MCP 連線設定在 `.mcp.json`（範例在 `.mcp.json.example`）；目前包含 `ching-tech-os`、`nanobanana`、`playwright`。
 
 ### 版本號
 - 採 SemVer，且以下三處需同步：

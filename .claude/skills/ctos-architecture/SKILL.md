@@ -21,7 +21,7 @@ CTOS 是 FastAPI + PostgreSQL（asyncpg + Alembic）+ 原生 JS（IIFE，無框�
 │   → 內建新 App：在 backend/src/ching_tech_os/modules.py 的
 │     BUILTIN_MODULES 加 entry。見第 2 節 checklist。
 │
-├─ 需要獨立授權 / 獨立版控 / 客戶特定（如 his、law、erpnext）
+├─ 需要獨立授權 / 獨立版控 / 客戶特定（如 his、law）
 │   → extends 外部模組：git submodule + contributes.yaml 宣告，
 │     不修改主系統任何程式碼。見第 3 節。
 │

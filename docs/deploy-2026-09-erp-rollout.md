@@ -201,4 +201,4 @@ journalctl -u ching-tech-os --since "5 minutes ago" --no-pager | grep -E "找不
 ## 7. 部署後接著做（各自另外授權）
 
 1. **匯入**（#197）：`cd ~/SDD/ching-tech-os/backend && DB_NAME=ching_tech_os uv run python ../scripts/erpnext_import.py --src /mnt/nas/ctos/erpnext-backup/$(cat /mnt/nas/ctos/erpnext-backup/LATEST)/doctypes --dry-run`，看 `import-report.json` 沒有 errors 與 merge_review 再拿掉 `--dry-run` 正式跑一次；對數（parties 約 1035、contacts 約 1008、items 117、warehouses 4、stock 76）；重跑一次應零寫入。ERPNext 進入唯讀過渡期兩週。
-2. **停用 ERPNext**（PR 8，尚未做）：移除 `extends/erpnext` submodule（它的三個 skill 只停容器關不掉）、`.env` 三個 ERPNEXT 變數、MCP server 註冊、`/api/erp` proxy；停九個 erpnext 容器保留 volume 四週；備份 timer 最後跑一次後停。
+2. **停用 ERPNext**（PR 8；`extends/erpnext` 與它的 `/api/erp` proxy 已於 2026-12-31 移除）：移除 `extends/erpnext` submodule（它的三個 skill 只停容器關不掉）、`.env` 三個 ERPNEXT 變數、MCP server 註冊、`/api/erp` proxy；停九個 erpnext 容器保留 volume 四週；備份 timer 最後跑一次後停。

@@ -1,6 +1,6 @@
 # Extends 模組開發指南
 
-> 本文件定義 `extends/` 子模組的開發規範，適用於所有外部模組（如 law、his、erpnext 等）。
+> 本文件定義 `extends/` 子模組的開發規範，適用於所有外部模組（如 law、his 等）。
 > 開發新模組前請先閱讀本文件。
 
 ## 概述
@@ -151,9 +151,9 @@ async def my_tool(param: str) -> str:
 
 ```yaml
 mcp_servers:
-  erpnext:
+  my-server:
     command: bash
-    args: ["-c", "set -a && source ${PROJECT_ROOT}/.env && set +a && uvx erpnext-mcp"]
+    args: ["-c", "set -a && source ${PROJECT_ROOT}/.env && set +a && uvx my-mcp-server"]
 ```
 
 啟動獨立進程作為 MCP Server，透過 stdio 通訊。`${PROJECT_ROOT}` 自動替換為專案根目錄。
@@ -321,7 +321,6 @@ CTHIS_DATA_PATH=/mnt/nas/ctos/external-data/cthis-jfmskin/data
 |------|------|------|------|------|
 | **law** | git submodule | `module_id` + `mcp_tools` | in-process MCP 工具（12 個） | 律師事務所 AI 工作流 |
 | **his** | git submodule | `module_id` + `lifespan` | Skill Script（5 個腳本） | 展望 HIS 整合，背景輪詢 DBF 資料 |
-| **erpnext** | git submodule | `module_id` + `mcp_servers` | 外部 MCP Server | ERPNext ERP 整合 |
 | **printer** | native | `module_id` + `mcp_servers` | 外部 MCP Server | 列印功能 |
 | **voice** | native | `module_id` + `lifespan` + `routers` | 主系統 in-process MCP 工具 | 語音 STT/TTS |
 

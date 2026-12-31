@@ -33,10 +33,9 @@ cd ching-tech-os
 
 ### 沒有 private submodule 權限怎麼辦
 
-`.gitmodules` 中有三個 **private** submodule：
+`.gitmodules` 中有兩個 **private** submodule：
 
 - `extends/his`（ching-tech-his）
-- `extends/erpnext`（ching-tech-erpnext）
 - `extends/law`（ching-tech-law）
 
 沒有權限時 `--recurse-submodules` 會對拿不到的 repo 報錯。改成先普通 clone，再**逐個**初始化拿得到的：
@@ -47,7 +46,6 @@ cd ching-tech-os
 # 有哪個 repo 的權限就初始化哪個，沒有的直接跳過
 git submodule update --init extends/his
 git submodule update --init extends/law
-git submodule update --init extends/erpnext
 ```
 
 **跳過拿不到的 submodule 不影響主系統**：主系統啟動時掃描 `extends/*/contributes.yaml`，目錄是空的就不會載入該模組；另外 `.env` 的 `ENABLED_MODULES` 也能明確控制啟用哪些模組（見下一節）。`extends/voice` 與 `extends/printer` 是主 repo 內的原生目錄，不是 submodule，所有人都拿得到。

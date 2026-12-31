@@ -358,7 +358,7 @@ bot 自稱小擎（Jinn），群組裡 `@Jinn`、`@小擎` 也會觸發（LINE �
 
 2026-09 起供應商／客戶、物料庫存與採購改用 CTOS 自己的資料庫
 （`services/mcp/erp_tools.py`），原本的 `mcp__erpnext__*` 工具不再出現在 prompt 裡。
-ERPNext 停用步驟見規格 `docs/superpowers/specs/2026-09-12-ai-native-erp-design.md` 第七節。
+ERPNext 已停用，`extends/erpnext` 已於 2026-12-31 移除。
 
 - `find_party` / `get_party` / `create_party` - 往來對象搜尋、明細、建立
 - `add_party_contact` / `update_party_contact` - 聯絡人維護
