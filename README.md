@@ -45,6 +45,12 @@ ChingTech OS 是擎添工業內部使用的整合式工作平台，以 Web 技�
 
 ### 2026-12
 
+- **移除 ERPNext 擴充包（`extends/erpnext`）**：它的三個 skill（`inventory`、`project-mgmt`、
+  `vendor`）還會把「請使用 ERPNext」的說明與工具帶進 bot，問品項價格會先查 ERPNext、失敗才改問
+  ct-erp。submodule、MCP server 註冊與 `/api/erp` proxy 一併移除（`ctos` CLI 0.2.0 之前的 `erp`
+  子命令會收到 404）。部署機要另外搬走殘留的 `extends/erpnext` 資料夾，並從 `.mcp.json`
+  （不在 git）刪掉 `erpnext`。
+
 - **Jinn 改問 ct-erp（身分串接＋改名小擎）**：ERP 與專案的資料以 ct-erp（.6）為準。每個人在
   「系統設定 → ct-erp 帳號」用 ct-erp 帳密綁一次（CTOS 只存 ct-erp 發的 token，加密後存
   `ct_erp_links`，migration 034，密碼不存），之後在 LINE／Telegram 私訊問 ERP 或專案的事，

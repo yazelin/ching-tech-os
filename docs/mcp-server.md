@@ -377,7 +377,7 @@ result = await execute_tool("generate_md2doc", {
 
 > 這一組取代了原本的 ERPNext MCP 工具（`mcp__erpnext__*`，`extends/erpnext`）。
 > Bot prompt、`skills/erp`、`skills/project`、ctos CLI 的 `erp` 子命令與舊桌面
-> 都已在 2026-09 切過來；ERPNext 停用步驟見規格第七節。
+> 都已在 2026-09 切過來；`extends/erpnext` 已於 2026-12-31 移除。
 
 規格：`docs/superpowers/specs/2026-09-12-ai-native-erp-design.md` 第三節。
 資料表見 migration 030，service 在 `services/erp.py`、`erp_parties.py`、
